@@ -453,13 +453,14 @@ pub struct TestRunner {
     app: MainWindow,
     service: Service,
     succeeded: bool,
-    current_run: u64,
+    current_run: u32,
     seed: u64,
+    max_runs: u32,
     actions: Vec<Action>,
 }
 
 impl TestRunner {
-    fn new(seed: u64, actions: Vec<Action>) -> TestRunner {
+    fn new(seed: u64, max_runs: u32, actions: Vec<Action>) -> TestRunner {
         let service = Service::new(create_test_db());
         let app = MainWindow::new().unwrap();
         let settings = SettingsStore::open_in_memory();
@@ -469,6 +470,7 @@ impl TestRunner {
             rng: Rng::with_seed(seed),
             app,
             service,
+            max_runs,
             succeeded: false,
             current_run: 0,
             seed,
@@ -499,7 +501,7 @@ impl TestRunner {
         );
         state.invoke_load_accounts();
 
-        for run in 1..=3 {
+        for run in 1..=self.max_runs {
             self.current_run = run;
             self.step();
         }
@@ -535,6 +537,8 @@ impl Drop for TestRunner {
 struct Cli {
     #[arg(long)]
     seed: Option<u64>,
+    #[arg(long, default_value = "3")]
+    max_runs: u32,
     #[arg(short, long, default_value = "false")]
     verbose: bool,
 }
@@ -554,7 +558,7 @@ fn gen_string(rng: &mut Rng) -> String {
     String::from_utf8(result).unwrap()
 }
 
-fn run(seed: u64) {
+fn run(seed: u64, max_runs: u32) {
     let mut rng = Rng::with_seed(seed);
     let actions = [
         Action::CreateAccount(CreateAccount),
@@ -571,7 +575,7 @@ fn run(seed: u64) {
 
     debug!("Action set: {:?}", actions);
     let result = panic::catch_unwind(|| {
-        let mut runner = TestRunner::new(seed, actions.clone());
+        let mut runner = TestRunner::new(seed, max_runs, actions.clone());
         runner.run().unwrap();
     });
 
@@ -586,7 +590,7 @@ fn run(seed: u64) {
         let mut new_actions = actions.clone();
         new_actions.pop();
         let result = panic::catch_unwind(|| {
-            let mut runner = TestRunner::new(seed, new_actions.clone());
+            let mut runner = TestRunner::new(seed, max_runs, new_actions.clone());
             runner.run().unwrap();
         });
 
@@ -620,6 +624,6 @@ fn main() -> mukwa_core::Result<()> {
     println!("cargo run --bin simulacrum -- --seed {seed}");
 
     i_slint_backend_testing::init_no_event_loop();
-    run(seed);
+    run(seed, cli.max_runs);
     Ok(())
 }
