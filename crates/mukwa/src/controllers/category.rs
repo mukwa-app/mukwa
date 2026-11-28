@@ -431,12 +431,12 @@ impl CategoryController {
 
     fn get_category_options(
         &self,
-        mut categories: impl Iterator<Item = ui::Category>,
+        categories: impl Iterator<Item = ui::Category>,
     ) -> crate::Result<ModelRc<ComboBoxItem>> {
         // TODO: might be bad for performance
         // TODO: skip account categories
         let mut items = vec![];
-        while let Some(category) = categories.next() {
+        for category in categories {
             let id = Uuid::parse_str(&category.id)?;
             let available = self
                 .service
