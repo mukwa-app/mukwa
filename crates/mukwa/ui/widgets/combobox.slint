@@ -7,7 +7,55 @@ import { FontSize } from "../theme.slint";
 import { Icon, Icons } from "../icons.slint";
 import { ScrollView } from "scrollview.slint";
 
-export struct ComboBoxItem { value: string, text: string, helper-text: string }
+export struct ComboBoxItem {
+    value: string,
+    text: string,
+    helper-text: string,
+}
+
+component ComboBoxListItem {
+    in property <color> background;
+    in property <ComboBoxItem> option;
+    accessible-value: option.value;
+    accessible-id: option.value;
+    accessible-role: list-item;
+    callback clicked();
+    pure callback map-helper-text(string) -> string;
+
+    Rectangle {
+        border-radius: 4px;
+
+        states [
+            hovered when inner-touch-area.has-hover: {
+                background: Colors.surface1;
+                in {
+                    animate background { duration: 150ms; }
+                }
+            }
+        ]
+    }
+
+    inner-touch-area := TouchArea {
+        clicked => clicked();
+    }
+
+    HorizontalLayout {
+        cross-axis-alignment: center;
+        alignment: option.helper-text.is-empty ? start : space-between;
+        padding: 8px;
+
+        option-text := Text {
+            text: option.text;
+            color: Colors.textBody;
+        }
+
+        option-helper-text := Text {
+            text: self.visible ? map-helper-text(option.helper-text) : "";
+            visible: !option.helper-text.is-empty;
+            color: Colors.textBody;
+        }
+    }
+}
 
 export component ComboBox {
     in-out property <string> label;
@@ -209,54 +257,18 @@ export component ComboBox {
 
                     VerticalLayout {
                         spacing: 4px;
-
-                        for option[i] in options: Rectangle {
+                        for option[i] in options: ComboBoxListItem {
                             background: selected-index == i ? Colors.surface1 : Colors.surface0;
                             visible: current-index != i;
                             height: current-index == i ? 0px : 24px;
-                            border-radius: 4px;
-                            accessible-value: option.value;
-                            accessible-id: option.value;
-                            accessible-role: list-item;
-                            accessible-action-default => {
+                            option: option;
+                            accessible-action-default => self.clicked();
+                            map-helper-text(value) => map-helper-text(value);
+                            clicked => {
                                 root.select(i);
                                 changed(options[selected-index].value);
                                 current-index = selected-index;
                                 popup.close();
-                            }
-
-                            states [
-                                hovered when inner-touch-area.has-hover: {
-                                    background: Colors.surface1;
-                                    in {
-                                        animate background { duration: 150ms; }
-                                    }
-                                }
-                            ]
-
-                            inner-touch-area := TouchArea {
-                                clicked => {
-                                    root.select(i);
-                                    changed(options[selected-index].value);
-                                    current-index = selected-index;
-                                    popup.close();
-                                }
-                            }
-
-                            HorizontalLayout {
-                                cross-axis-alignment: center;
-                                alignment: option.helper-text.is-empty ? start : space-between;
-                                padding: 8px;
-
-                                Text {
-                                    text: option.text;
-                                    color: Colors.textBody;
-                                }
-
-                                if !option.helper-text.is-empty: Text {
-                                    text: map-helper-text(option.helper-text);
-                                    color: Colors.textBody;
-                                }
                             }
                         }
                     }
