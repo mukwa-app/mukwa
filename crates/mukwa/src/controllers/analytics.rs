@@ -5,12 +5,17 @@ use crate::ui::{self, MainWindow};
 use crate::ui::{AnalyticsApi, PieChartSlice};
 use jiff::ZonedDateTime;
 use jiff::civil::Date;
-use mukwa_core::Money;
 use mukwa_core::error::ErrorExt;
-use mukwa_core::plot::PieChart;
-use mukwa_core::service::{Category, CategoryKind, Service, TransactionKind, TransactionType};
-use slint::{ComponentHandle, Global, Model, ModelRc, SharedString, ToSharedString, VecModel};
+use mukwa_core::plot::{BarChart, PieChart};
+use mukwa_core::service::{
+    Category, CategoryKind, Service, Transaction, TransactionKind, TransactionType,
+};
+use mukwa_core::{DateExt, Money, YearMonth};
+use slint::{
+    Color, ComponentHandle, Global, Model, ModelRc, SharedString, ToSharedString, VecModel,
+};
 use std::collections::{HashMap, HashSet};
+use std::ops::AddAssign;
 use std::rc::Rc;
 use tracing::warn;
 use uuid::Uuid;
@@ -32,6 +37,16 @@ impl AnalyticsController {
             analytics_state: Rc::new(analytics.as_weak().unwrap()),
             service: service.clone(),
         };
+
+        analytics.on_draw_bar_chart({
+            let controller = controller.clone();
+            move |width, height, date| {
+                controller
+                    .draw_bar_chart(width, height, date)
+                    .inspect_err(|err| warn!("{err:?}"))
+                    .unwrap_or_default()
+            }
+        });
 
         analytics.on_draw_pie_chart({
             let controller = controller.clone();
@@ -108,6 +123,43 @@ impl AnalyticsController {
             .iter()
             .find(|category_id| category_id == id)
             .is_some()
+    }
+
+    fn draw_bar_chart(
+        &self,
+        width: f32,
+        height: f32,
+        date: ui::Date,
+    ) -> anyhow::Result<ModelRc<ui::BarChartSegment>> {
+        let date = Date::try_from(date);
+        // TODO:
+        // - group by year
+        // - include credit expenses in debts and negative cash account balances
+        // - include positive credit balances in assets?
+        let analytics = &self.analytics_state;
+        let transactions = self.service.fetch_transactions()?;
+        let mut net_worth: HashMap<YearMonth, Money> = HashMap::new();
+        for transaction in transactions {
+            net_worth
+                .entry(transaction.date.year_month())
+                .or_default()
+                .add_assign(transaction.amount);
+        }
+        let series: Vec<f32> = net_worth.values().map(|a| a.inner() as f32).collect();
+        let chart = BarChart::new(width, height, series);
+        let segments: VecModel<ui::BarChartSegment> = chart
+            .segments()
+            .iter()
+            .map(|s| ui::BarChartSegment {
+                height: s.height,
+                width: s.width,
+                x: s.x,
+                y: s.y,
+                fill: Color::from_rgb_u8(0, 0, 0),
+            })
+            .collect();
+        dbg!(&chart.segments());
+        anyhow::Ok(ModelRc::new(segments))
     }
 
     fn draw_pie_chart(
@@ -313,6 +365,13 @@ mod test {
     use jiff::civil::date;
     use mukwa_core::service::{AccountType, Service, TransactionKind};
 
+    fn setup() -> anyhow::Result<(MainWindow, Service)> {
+        i_slint_backend_testing::init_no_event_loop();
+        let app = MainWindow::new().unwrap();
+        let service = Service::open_in_memory()?;
+        anyhow::Ok((app, service))
+    }
+
     #[test]
     fn filter_category_adds_category() -> crate::Result<()> {
         i_slint_backend_testing::init_no_event_loop();
@@ -349,6 +408,36 @@ mod test {
         assert!(!categories.contains(&SharedString::from("C1")));
         assert!(!categories.contains(&SharedString::from("C2")));
         assert!(categories.contains(&SharedString::from("C3")));
+        Ok(())
+    }
+
+    #[test]
+    fn test_draw_bar_chart() -> anyhow::Result<()> {
+        let (app, service) = setup()?;
+        // TODO: prop test?
+        let today = ZonedDateTime::now().date();
+        service
+            .create_expense()
+            .date(today)
+            .amount(Money::new(20))
+            .submit()?;
+        service
+            .create_expense()
+            .date(today)
+            .amount(Money::new(50))
+            .submit()?;
+        service
+            .create_expense()
+            .date(today + 1.month())
+            .amount(Money::new(20))
+            .submit()?;
+        let controller = AnalyticsController::bind(&app, &service);
+        let segments = controller
+            .analytics_state
+            .invoke_draw_bar_chart(500.0, 500.0, today.into());
+        // TODO: test that segments are ordered by month
+        let segments: Vec<_> = segments.iter().collect();
+        dbg!(segments);
         Ok(())
     }
 

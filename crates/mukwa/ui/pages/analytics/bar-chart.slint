@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Wakunguma Kalimukwa
+
+import { Colors } from "../../colors.slint";
+import { AnalyticsApi, BarChartSegment } from "globals.slint";
+import { Date, CalendarState } from "../../widgets/calendar.slint";
+import { FontSize } from "../../theme.slint";
+import { ScrollView } from "../../widgets/scrollview.slint";
+
+component BarChart {
+    property <Date> month: CalendarState.today();
+    property <[BarChartSegment]> segments: AnalyticsApi.draw-bar-chart(self.width, self.height,month);
+
+    Rectangle {
+        background: Colors.surface0;
+    }
+
+    for segment in segments: Rectangle {
+        x: segment.x;
+        y: segment.y;
+        width: segment.width;
+        height: segment.height;
+        // background: segment.fill;
+        background: Colors.blue400;
+    }
+}
+
+export component BarChartSection inherits ScrollView {
+    content-height: content.preferred-height;
+
+    content := VerticalLayout {
+        padding: 24px;
+        spacing: 24px;
+
+        Text {
+            text: @tr("Net Worth");
+            font-size: FontSize.heading-sm;
+            color: Colors.textHeading;
+        }
+
+        VerticalLayout {
+            preferred-height: 500px;
+
+            BarChart {
+                // width: 100%;
+                // height: 100%;
+            }
+        }
+
+        Rectangle {
+            background: Colors.surface0;
+
+            VerticalLayout {
+                for i in [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]: HorizontalLayout {
+                    alignment: space-between;
+
+                    Text {
+                        text: @tr("Month");
+                        color: Colors.textBody;
+                    }
+
+                    HorizontalLayout {
+                        spacing: 32px;
+
+                        Text {
+                            text: @tr("Net Worth");
+                            color: Colors.textBody;
+                        }
+
+                        Text {
+                            text: @tr("Monthly Change");
+                            color: Colors.textBody;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

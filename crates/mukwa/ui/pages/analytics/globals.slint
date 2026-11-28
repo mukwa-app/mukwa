@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Wakunguma Kalimukwa
+
+import { Date } from "../../widgets/calendar.slint";
+import { Api } from "../../globals.slint";
+
+export struct BarChartSegment {
+    fill: color,
+    x: length,
+    y: length,
+    width: length,
+    height: length,
+}
+
+export struct PieChartSlice {
+    fill: color,
+    arc-path: string,
+    line-path: string,
+    label: string,
+    label-x: length,
+    label-y: length,
+    amount: string,
+    ratio: float
+}
+
+export global AnalyticsApi {
+    pure callback draw-pie-chart(width: length, height: length, Date) -> [PieChartSlice];
+    pure callback draw-bar-chart(width: length, height: length, Date) -> [BarChartSegment];
+    pure callback filter-category(string);
+    pure callback total-spent() -> string;
+    pure callback is-category-filtered(string) -> bool;
+    in-out property <[string]> filtered-categories;
+    in-out property <bool> has-transactions;
+    in-out property <Date> current-date: Api.parse-date(Api.today());
+}
