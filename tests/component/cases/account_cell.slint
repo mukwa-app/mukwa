@@ -10,8 +10,8 @@ export component TestCase inherits Rectangle {
     account-cell := AccountCell {
         current-value: "A1";
         options: [
-            {value: "A1",text: "Account 1"},
-            {value: "A2",text: "Account 2"},
+            { value: "A1", text: "Account 1" },
+            { value: "A2", text: "Account 2" },
         ];
         changed(value) => {
             selected = value;

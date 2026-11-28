@@ -6,8 +6,8 @@ import { Calendar, Date } from "widgets/calendar.slint";
 export component TestCase inherits Window {
     in-out property <Date> date: { day: 6, month: 1, year: 2026 };
     out property <[[int]]> weeks-in-month: [
-        [-1,1,2,3,4,5,6,7],
-        [8,9,10,11,12,13,14,-1],
+        [-1, 1, 2, 3, 4, 5, 6, 7],
+        [8, 9, 10, 11, 12, 13, 14, -1],
     ];
     out property <Date> changed-date;
 

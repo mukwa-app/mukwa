@@ -29,11 +29,12 @@ export component TestCase inherits Window {
 
     VerticalLayout {
         alignment: stretch;
+
         combobox := ComboBox {
             current-value: "bread";
             options: [
-                { value: "bread", text: "Bread"},
-                { value: "samp", text: "Samp"},
+                { value: "bread", text: "Bread" },
+                { value: "samp", text: "Samp" },
             ];
 
             changed(value) => {
