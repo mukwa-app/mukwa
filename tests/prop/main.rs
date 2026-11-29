@@ -20,6 +20,7 @@ use slint::{
 };
 use std::fmt::Debug;
 use std::panic;
+use std::str::FromStr;
 use std::{fs, path::PathBuf};
 use tracing::{debug, trace, trace_span};
 use tracing_subscriber::EnvFilter;
@@ -365,13 +366,11 @@ impl EditOutflow {
         // TODO: check negative values
         // TODO: test that the balance in the transaction changes
         // TODO: negative outflow converts to expense
-        // FIXME: is it generating the same amount?
         let root_element = app.root_element();
         root_element
             .find_by_accessible_label("All accounts")
             .click();
 
-        let amount = Money::new(rng.i64(0..));
         let state: TransactionState = app.global();
         let transactions: Vec<_> = state.get_all_transactions().iter().collect();
         if transactions.is_empty() {
@@ -382,14 +381,21 @@ impl EditOutflow {
         let transaction = rng.choice(&transactions).unwrap();
         let transaction_id = transaction.accessible_id().unwrap();
 
+        let amount = gen_money_string(rng);
         let outflow_cell = find_by_id(transaction, "TransactionRow::outflow-cell");
         outflow_cell.mock_single_click(PointerEventButton::Left);
         // Clear the text field
         outflow_cell.mock_single_click(PointerEventButton::Left);
         outflow_cell.mock_single_click(PointerEventButton::Left);
-        i_slint_backend_testing::send_key_combo(app, [Key::Backspace]);
-        i_slint_backend_testing::send_keyboard_string_sequence(app, &amount.to_string());
-        i_slint_backend_testing::send_key_combo(app, [Key::Return]);
+        send_key_combo(app, [Key::Backspace]);
+        send_keyboard_string_sequence(app, &amount);
+        let text_input = outflow_cell
+            .query_descendants()
+            .match_accessible_role(AccessibleRole::TextInput)
+            .find_first()
+            .unwrap();
+        assert_eq!(text_input.accessible_value().unwrap(), &amount);
+        send_key_combo(app, [Key::Return]);
 
         let transactions: Vec<_> = state.get_all_transactions().iter().collect();
         let transaction = transactions
@@ -397,8 +403,12 @@ impl EditOutflow {
             .find(|t| t.id == transaction_id.to_shared_string())
             .unwrap();
 
+        if let Ok(amount) = Money::from_str(&amount) {
+            assert_eq!(transaction.amount, amount.to_string());
+        } else {
+            assert_eq!(transaction.amount, Money::ZERO.to_string());
+        }
         trace!(amount=?amount,transaction_id=?transaction_id,"Edited outflow");
-        assert_eq!(transaction.amount, amount.to_shared_string());
     }
 }
 
@@ -410,7 +420,7 @@ impl CreateAccount {
         let _span = trace_span!("CreateAccount").entered();
         let state: AccountState = app.global();
         let accounts_len = state.get_accounts().iter().len();
-        let balance = Money::new(rng.i64(0..));
+        let balance = gen_money_string(rng);
         let name = gen_string(rng);
 
         let root_element = app.root_element();
@@ -421,12 +431,11 @@ impl CreateAccount {
 
         i_slint_backend_testing::send_keyboard_string_sequence(app, &name);
         i_slint_backend_testing::send_keyboard_string_sequence(app, &SharedString::from(Key::Tab));
-        i_slint_backend_testing::send_keyboard_string_sequence(app, &balance.to_string());
+        i_slint_backend_testing::send_keyboard_string_sequence(app, &balance);
 
         find_by_id(&root_element, "CreateAccountDialog::create-account")
             .mock_single_click(PointerEventButton::Left);
 
-        trace!(name=name,balance=?balance,"Created account");
         // TODO: assert that the elements are not visible
 
         assert!(
@@ -442,9 +451,15 @@ impl CreateAccount {
             accounts_len + 1,
             "Test should have created a new account"
         );
+
         let account = &accounts[accounts.len() - 1];
-        assert_eq!(account.balance, balance.to_shared_string());
         assert_eq!(account.name, name);
+        if let Ok(balance) = Money::from_str(&balance) {
+            assert_eq!(account.balance, balance.to_string());
+        } else {
+            assert_eq!(account.balance, Money::ZERO.to_string());
+        }
+        trace!(name=name,balance=?balance,"Created account");
     }
 }
 
@@ -554,6 +569,24 @@ fn gen_string(rng: &mut Rng) -> String {
     let count = rng.usize(0..8);
     for _ in 0..count {
         result.push(alphabet[rng.usize(0..alphabet.len())]);
+    }
+    String::from_utf8(result).unwrap()
+}
+
+fn gen_money_string(rng: &mut Rng) -> String {
+    let mut alphabet = b"0123456789".to_vec();
+    rng.shuffle(&mut alphabet);
+
+    let count = rng.usize(1..=alphabet.len());
+    alphabet.truncate(count);
+
+    let mut result = vec![];
+    let count = rng.usize(0..8);
+    for _ in 0..count {
+        result.push(alphabet[rng.usize(0..alphabet.len())]);
+    }
+    if rng.bool() && !result.is_empty() {
+        result.insert(rng.usize(0..result.len()), b"."[0]);
     }
     String::from_utf8(result).unwrap()
 }
