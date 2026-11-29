@@ -2,6 +2,7 @@
 
 - Category combo boxes display the amount of money left to spend.
 - Fixed ready to budget not updating after creating an account.
+- Transactions invert when entering a negative inflow or outflow, e.g. entering a negative amount in the outflow cell converts the transaction into an income.
 
 ## 0.4.1 - 2026-11-24
 
