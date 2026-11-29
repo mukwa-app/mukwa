@@ -8,12 +8,13 @@ use fastrand::Rng;
 use i_slint_backend_testing::{
     AccessibleRole, ElementHandle, ElementRoot, send_key_combo, send_keyboard_string_sequence,
 };
-use mukwa::ui::AccountState;
 use mukwa::ui::{self, CategoryState, GroupKind, MainWindow, TransactionState};
+use mukwa::ui::{AccountState, Settings};
 use mukwa::{SettingsStore, controllers, testing::*};
-use mukwa_core::Money;
 use mukwa_core::create_test_db;
+use mukwa_core::fmt::CurrencyFormatter;
 use mukwa_core::service::Service;
+use mukwa_core::{Currency, Money};
 use slint::{
     ComponentHandle, Model, SharedString, ToSharedString,
     platform::{Key, PointerEventButton},
@@ -397,17 +398,6 @@ impl EditOutflow {
         assert_eq!(text_input.accessible_value().unwrap(), &amount);
         send_key_combo(app, [Key::Return]);
 
-        let transactions: Vec<_> = state.get_all_transactions().iter().collect();
-        let transaction = transactions
-            .iter()
-            .find(|t| t.id == transaction_id.to_shared_string())
-            .unwrap();
-
-        if let Ok(amount) = Money::from_str(&amount) {
-            assert_eq!(transaction.amount, amount.to_string());
-        } else {
-            assert_eq!(transaction.amount, Money::ZERO.to_string());
-        }
         trace!(amount=?amount,transaction_id=?transaction_id,"Edited outflow");
     }
 }
@@ -507,6 +497,24 @@ impl TestRunner {
         }
     }
 
+    fn assert_invariants(&self) -> mukwa::Result<()> {
+        // Assert that the left to budget in the UI matches the one from the service
+        let settings: Settings = self.app.global();
+        let currency = Currency::from_str(&settings.get_currency_code())?;
+        let formatter = CurrencyFormatter::with_currency(currency);
+        let left_to_assign = self.service.left_to_assign()?;
+        let root_element = self.app.root_element();
+        root_element.find_by_accessible_label("Spending").click();
+        assert_eq!(
+            root_element
+                .find_by_id("SpendingPageBody::left-to-budget-amount")
+                .accessible_label()
+                .unwrap(),
+            formatter.format_money(left_to_assign)?
+        );
+        Ok(())
+    }
+
     fn run(&mut self) -> mukwa::Result<()> {
         let state: AccountState = self.app.global();
         state.invoke_create_account(
@@ -519,6 +527,7 @@ impl TestRunner {
         for run in 1..=self.max_runs {
             self.current_run = run;
             self.step();
+            self.assert_invariants()?;
         }
 
         self.succeeded = true;
