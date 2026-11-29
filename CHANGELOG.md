@@ -1,6 +1,7 @@
 ## (unreleased)
 
 - Category combo boxes display the amount of money left to spend.
+- Fixed ready to budget not updating after creating an account.
 
 ## 0.4.1 - 2026-11-24
 
