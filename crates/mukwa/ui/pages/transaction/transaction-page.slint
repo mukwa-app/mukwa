@@ -384,6 +384,7 @@ component TransactionRow inherits TableRow {
     }
 
     inflow-cell := MoneyCell {
+        width: parent.width / length;
         amount: inflow();
 
         function inflow() -> string {
