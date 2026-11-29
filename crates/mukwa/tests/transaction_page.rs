@@ -14,7 +14,7 @@ use mukwa::{
         self, AccountState, CategoryState, CreateTransactionOpts, Settings, State, TransactionState,
     },
 };
-use mukwa_core::service::TransactionKind;
+use mukwa_core::service::{CreateBudgetOpts, TransactionKind};
 use mukwa_core::{Currency, Money, fmt::CurrencyFormatter, service::AccountType};
 use slint::{
     ComponentHandle, Model, SharedString, ToSharedString,
@@ -516,14 +516,9 @@ fn new_transaction_row_category_text() -> Result<()> {
 
     assert!(category_text.accessible_label().unwrap().is_empty());
 
-    let category_cell = new_transaction_row
-        .query_descendants()
-        .match_type_name("CategoryCell")
-        .find_first()
-        .unwrap();
-
     let categories: Vec<_> = category_state.get_categories().iter().collect();
 
+    let category_cell = new_transaction_row.find_by_type_name("CategoryCell");
     category_cell.mock_single_click(PointerEventButton::Left);
     category_cell.visit_descendants(|element| {
         if let Some(value) = element.accessible_value()
@@ -1278,5 +1273,45 @@ fn delete_transaction_keyboard_shortcuts() -> Result<()> {
         .map(|t| t.id)
         .collect();
     assert!(ids.is_empty());
+    Ok(())
+}
+
+#[test]
+fn category_cell_combobox_shows_available_to_spend() -> Result<()> {
+    let (app, service) = setup()?;
+    service.create_account("", AccountType::Cash)?;
+    let group = service.create_category_group("")?;
+    let category = service.create_category("Rent", group.id)?;
+    service.create_budget(CreateBudgetOpts {
+        amount: Some(Money::new(100)),
+        category_id: category.id,
+        ..Default::default()
+    })?;
+
+    service.create_expense().amount(Money::new(50)).submit()?;
+
+    let transaction_state: TransactionState = app.global();
+    let category_state: CategoryState = app.global();
+    transaction_state.invoke_load_transactions();
+    category_state.invoke_load_state();
+
+    let settings: Settings = app.global();
+    settings.set_currency_code("GBP".to_shared_string());
+
+    let root_element = app.root_element();
+    let transaction_row = root_element.find_by_type_name("TransactionRow");
+
+    let category_cell = transaction_row.find_by_type_name("CategoryCell");
+    category_cell.click();
+    let list_item = category_cell.find_by_type_name("ComboBoxListItem");
+    let labels = list_item.find_all_by_type_name("Text");
+
+    let formatter = CurrencyFormatter::with_currency(Currency::GBP);
+    let available = service.available_to_spend(category.id, ZonedDateTime::now().date())?;
+    assert_eq!(labels[0].accessible_label().unwrap(), "Rent");
+    assert_eq!(
+        labels[1].accessible_label().unwrap(),
+        formatter.format_money(available)?
+    );
     Ok(())
 }
