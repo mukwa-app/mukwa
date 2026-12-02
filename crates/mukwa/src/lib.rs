@@ -7,6 +7,7 @@ mod settings;
 pub mod testing;
 pub mod ui;
 
+use mukwa_core::Money;
 pub use mukwa_core::error::{Error, Result};
 pub use settings::SettingsStore;
 
@@ -17,6 +18,7 @@ use rusqlite::Connection;
 use slint::ComponentHandle;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::str::FromStr;
 use tracing::debug;
 
 pub fn init_service(dir: impl AsRef<Path>) -> anyhow::Result<Service> {
@@ -75,4 +77,17 @@ pub fn run() -> anyhow::Result<()> {
 
     main_window.run()?;
     Ok(())
+}
+
+pub trait TryFromSlintArg<T> {
+    type Err;
+    fn try_from_arg(self) -> std::result::Result<T, Self::Err>;
+}
+
+impl TryFromSlintArg<Money> for slint::SharedString {
+    type Err = Error;
+
+    fn try_from_arg(self) -> std::result::Result<Money, Self::Err> {
+        Money::from_str(&self)
+    }
 }
