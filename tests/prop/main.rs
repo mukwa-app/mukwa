@@ -8,7 +8,7 @@ use fastrand::Rng;
 use i_slint_backend_testing::{
     AccessibleRole, ElementHandle, ElementRoot, send_key_combo, send_keyboard_string_sequence,
 };
-use mukwa::ui::{self, CategoryState, GroupKind, MainWindow, TransactionState};
+use mukwa::ui::{self, CategoryState, MainWindow, TransactionState};
 use mukwa::ui::{AccountState, Settings};
 use mukwa::{SettingsStore, controllers, testing::*};
 use mukwa_core::create_test_db;
@@ -74,10 +74,6 @@ impl CreateCategory {
         }
 
         root_element.find_by_accessible_label("Confirm").click();
-        let categories: Vec<_> = state.get_categories().iter().collect();
-        let category_items = root_element.find_all_by_type_name("CategoryItem");
-        let category_id = &categories.last().unwrap().id;
-        let category_item = root_element.find_by_accessible_id(category_id);
         trace!(name = name, "Created new category");
     }
 }
@@ -109,10 +105,6 @@ impl CreateCategoryGroup {
         }
 
         root_element.find_by_accessible_label("Confirm").click();
-        let groups: Vec<_> = category_state.get_category_groups().iter().collect();
-        let group = &groups[groups.len() - 1];
-        let group_items = root_element.find_all_by_type_name("CategoryGroupItem");
-        let new_item = group_items.last().unwrap();
         trace!(name = name, "Created category group");
     }
 }
@@ -135,6 +127,7 @@ impl CreateTransaction {
             .click();
 
         let transaction_state: TransactionState = app.global();
+        // TODO: Use gen money string
         let amount = Money::new(rng.i64(0..));
         let transaction_page = ElementHandle::find_by_element_type_name(app, "TransactionPage")
             .next()
@@ -165,8 +158,6 @@ impl CreateTransaction {
         let accounts: Vec<_> = account_state.get_accounts().iter().collect();
 
         if accounts.is_empty() {
-            let transactions_len = transaction_state.get_transactions().iter().len();
-            let all_transactions_len = transaction_state.get_all_transactions().iter().len();
             new_transaction_row
                 .query_descendants()
                 .match_accessible_role(AccessibleRole::Button)
@@ -233,7 +224,6 @@ impl CreateTransaction {
             ],
         );
 
-        // TODO: Implement better random number inputs
         i_slint_backend_testing::send_keyboard_string_sequence(app, &amount.to_string());
         i_slint_backend_testing::send_key_combo(app, [Key::Return]);
 
@@ -478,6 +468,14 @@ impl TestRunner {
                 .unwrap(),
             formatter.format_money(left_to_assign)?
         );
+
+        // Assert that all the transactions are visible in the UI
+        root_element
+            .find_by_accessible_label("All accounts")
+            .click();
+        let transaction_rows = root_element.find_all_by_type_name("TransactionRow");
+        let transactions = self.service.fetch_transactions()?;
+        assert_eq!(transaction_rows.len(), transactions.len());
         Ok(())
     }
 
