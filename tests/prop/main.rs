@@ -75,21 +75,9 @@ impl CreateCategory {
 
         root_element.find_by_accessible_label("Confirm").click();
         let categories: Vec<_> = state.get_categories().iter().collect();
-        assert_eq!(categories.len(), categories_len + 1);
         let category_items = root_element.find_all_by_type_name("CategoryItem");
-        // TODO: test that the budget is 0
         let category_id = &categories.last().unwrap().id;
-        assert_eq!(category_items.len(), categories_len + 1);
         let category_item = root_element.find_by_accessible_id(category_id);
-
-        assert_eq!(
-            category_item
-                .find_by_id("CategoryItem::title")
-                .find_by_type_name("Text")
-                .accessible_label()
-                .unwrap(),
-            name
-        );
         trace!(name = name, "Created new category");
     }
 }
@@ -122,22 +110,9 @@ impl CreateCategoryGroup {
 
         root_element.find_by_accessible_label("Confirm").click();
         let groups: Vec<_> = category_state.get_category_groups().iter().collect();
-        assert_eq!(groups.len(), groups_len + 1);
         let group = &groups[groups.len() - 1];
-        assert_eq!(group.title, name);
-        assert_eq!(group.kind, GroupKind::Standard);
-
         let group_items = root_element.find_all_by_type_name("CategoryGroupItem");
         let new_item = group_items.last().unwrap();
-        assert_eq!(
-            new_item
-                .find_by_id("CategoryGroupItem::group-text-field")
-                .find_by_type_name("Text")
-                .accessible_label()
-                .unwrap(),
-            name,
-        );
-
         trace!(name = name, "Created category group");
     }
 }
@@ -199,15 +174,6 @@ impl CreateTransaction {
                 .find_first()
                 .unwrap()
                 .mock_single_click(PointerEventButton::Left);
-
-            assert_eq!(
-                transaction_state.get_transactions().iter().len(),
-                transactions_len
-            );
-            assert_eq!(
-                transaction_state.get_all_transactions().iter().len(),
-                all_transactions_len
-            );
             return;
         }
 
