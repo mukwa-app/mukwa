@@ -13,6 +13,24 @@ use tracing::warn;
 pub fn bind(main_window: &ui::MainWindow) {
     let api = main_window.global::<ui::Api>();
 
+    api.on_sub_money(|a, b| {
+        let a = Money::from_str(&a);
+        let b = Money::from_str(&b);
+        debug_assert!(a.is_ok());
+        debug_assert!(b.is_ok());
+
+        (a.unwrap_or_default() - b.unwrap_or_default()).to_shared_string()
+    });
+
+    api.on_add_money(|a, b| {
+        let a = Money::from_str(&a);
+        let b = Money::from_str(&b);
+        debug_assert!(a.is_ok());
+        debug_assert!(b.is_ok());
+
+        (a.unwrap_or_default() + b.unwrap_or_default()).to_shared_string()
+    });
+
     api.on_set_maximized({
         let window = main_window.clone_strong();
         move |maximized| {
