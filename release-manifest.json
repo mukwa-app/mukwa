@@ -1,27 +1,54 @@
 {
   "releases": [
     {
+      "version": "0.4.2",
+      "published_at": "2026-12-02T23:57:09Z",
+      "artifacts": {
+        "windows_x86_64_exe": {
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.4.2/Mukwa-x86_64.dmg",
+          "digest": "f11492a48e7b90db4cad739d9f24555012ffcacb238e265cfcc40f860688a6cd"
+        },
+        "windows_aarch64_exe": {
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.4.2/Mukwa-aarch64-Setup.exe",
+          "digest": "dea201112452f8260e0119137eb5de731b5d94ef27608350a1b25a084cd0ca3b"
+        },
+        "linux_x86_64_appimage": {
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.4.2/Mukwa-x86_64.AppImage",
+          "digest": "f73dc148276bea023c111d97b3666890f00bd36f65bc2a2ba7584c33b220aafa"
+        },
+        "linux_x86_64_tarball": {
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.4.2/mukwa-x86_64.tar.gz",
+          "digest": "c7a5b10b396a79ecba54b86efee3cfcca49a75b38ed29a72baaf94e5d8afdc1d"
+        },
+        "linux_x86_64_deb": {
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.4.2/Mukwa-x86_64.deb",
+          "digest": "eae360c61f1067c442fbe57ba302511c19bb611a5ca4a21731134422330f6225"
+        }
+      },
+      "prerelease": false
+    },
+    {
       "version": "0.4.1",
       "published_at": "2026-11-24T20:29:49Z",
       "artifacts": {
         "windows_x86_64_exe": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.4.1/Mukwa-x86_64-Setup.exe",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.4.1/Mukwa-x86_64-Setup.exe",
           "digest": "07372088d46e13600b4298b5491939378b5f94ee18131a52f9734ee4971d4166"
         },
         "windows_aarch64_exe": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.4.1/Mukwa-aarch64-Setup.exe",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.4.1/Mukwa-aarch64-Setup.exe",
           "digest": "61a5711beaf430ec12ac0783335186c98d1475ad3b4a1011c0f341a27cc574a4"
         },
         "linux_x86_64_appimage": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.4.1/Mukwa-x86_64.AppImage",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.4.1/Mukwa-x86_64.AppImage",
           "digest": "c959fe4e0392745323b2e81ea25dec2d7ad060f5f40623976ccdb8b55da3760a"
         },
         "linux_x86_64_tarball": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.4.1/mukwa-x86_64.tar.gz",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.4.1/mukwa-x86_64.tar.gz",
           "digest": "8b898d61a9c4c7434c57050e865412a56abf468aab4e4fd623777de7d494c98e"
         },
         "linux_x86_64_deb": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.4.1/Mukwa-x86_64.deb",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.4.1/Mukwa-x86_64.deb",
           "digest": "c149f42600974768adbefbd5dea800a3b9554bdfb8274692dd568e93e0cf5e88"
         }
       },
@@ -32,23 +59,23 @@
       "published_at": "2026-11-17T16:37:56Z",
       "artifacts": {
         "windows_x86_64_exe": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.4.0/Mukwa-x86_64-Setup.exe",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.4.0/Mukwa-x86_64-Setup.exe",
           "digest": "fd9c6993e503c15a6e5239be1a6ba8602ad58f368eda8d1b979ab157e19af459"
         },
         "windows_aarch64_exe": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.4.0/Mukwa-aarch64-Setup.exe",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.4.0/Mukwa-aarch64-Setup.exe",
           "digest": "67c218f53d98bbc87f4b72b53072067274a30facd618d07aab68543999b75cd3"
         },
         "linux_x86_64_appimage": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.4.0/Mukwa-x86_64.AppImage",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.4.0/Mukwa-x86_64.AppImage",
           "digest": "6db93684f52b02d5783aea19b1b08ac48391a1cedb607afd2efbb8ca32bfe5ea"
         },
         "linux_x86_64_tarball": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.4.0/mukwa-x86_64.tar.gz",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.4.0/mukwa-x86_64.tar.gz",
           "digest": "83ce771e22ee39935f7c392c2db4f0c4acf048e1e27139235ea034a028abc48f"
         },
         "linux_x86_64_deb": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.4.0/Mukwa-x86_64.deb",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.4.0/Mukwa-x86_64.deb",
           "digest": "d829efab8801dc687c0b3e12c7cca7cc5e9c7158a0b664743e0a0086b079d3a7"
         }
       },
@@ -59,23 +86,23 @@
       "published_at": "2026-10-30T15:50:14Z",
       "artifacts": {
         "windows_x86_64_exe": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.3.2/Mukwa-x86_64-Setup.exe",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.3.2/Mukwa-x86_64-Setup.exe",
           "digest": "f6c6362bbc07b9f8a4a93b30786c0058c4aed8d2412b2004c45406033c9b9a28"
         },
         "windows_aarch64_exe": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.3.2/Mukwa-aarch64-Setup.exe",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.3.2/Mukwa-aarch64-Setup.exe",
           "digest": "a9db026703a465065d0e2e6d755f97b7541a071a32840f42155b1ce664b5c63a"
         },
         "linux_x86_64_appimage": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.3.2/Mukwa-x86_64.AppImage",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.3.2/Mukwa-x86_64.AppImage",
           "digest": "e620b86a0cac2da60ac998b62a84efc34cf91d89bedec62b9a77a1ffa8057339"
         },
         "linux_x86_64_tarball": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.3.2/mukwa-x86_64.tar.gz",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.3.2/mukwa-x86_64.tar.gz",
           "digest": "26ceac6b36c5286ece5d1fa01bd28d95834706c9b1ea21f3027835f5a9e57870"
         },
         "linux_x86_64_deb": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.3.2/Mukwa-x86_64.deb",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.3.2/Mukwa-x86_64.deb",
           "digest": "0fcb0ef752443285fb8701c2868824fe100f49fae0fc40fde6c30686bf278442"
         }
       },
@@ -86,23 +113,23 @@
       "published_at": "2026-10-23T02:30:47Z",
       "artifacts": {
         "windows_x86_64_exe": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.3.1/Mukwa-x86_64-Setup.exe",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.3.1/Mukwa-x86_64-Setup.exe",
           "digest": "c81cada22a110dcab2e86585faf2b913a52a2c2a5a7b8afd306f8620c3b3700f"
         },
         "windows_aarch64_exe": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.3.1/Mukwa-aarch64-Setup.exe",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.3.1/Mukwa-aarch64-Setup.exe",
           "digest": "69c753df6e49f4e06a7358f5a38e9cf3077c242a6ea37ac24a57316ee96270b3"
         },
         "linux_x86_64_appimage": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.3.1/Mukwa-x86_64.AppImage",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.3.1/Mukwa-x86_64.AppImage",
           "digest": "b98dc3cd600d4de30157e875555eec5c07b9348919ef5773eadcf2e1a4b4fc2c"
         },
         "linux_x86_64_tarball": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.3.1/mukwa-x86_64.tar.gz",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.3.1/mukwa-x86_64.tar.gz",
           "digest": "97e478a7ee88230e4e567232291ba5f52466c8db7dccb2719333157c47d91ca0"
         },
         "linux_x86_64_deb": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.3.1/Mukwa-x86_64.deb",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.3.1/Mukwa-x86_64.deb",
           "digest": "0027d5ac6e8cba67f2f7eb3d5ce8fd01fb9918c69c4bd05f24d47af2e724dab9"
         }
       },
@@ -113,23 +140,23 @@
       "published_at": "2026-10-20T19:43:06Z",
       "artifacts": {
         "windows_x86_64_exe": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.3.0/Mukwa-x86_64-Setup.exe",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.3.0/Mukwa-x86_64-Setup.exe",
           "digest": "16a8621462fc66d4a5bb60e3e9478d78a55f3df2a1e756f4628a724a7c90e20e"
         },
         "windows_aarch64_exe": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.3.0/Mukwa-aarch64-Setup.exe",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.3.0/Mukwa-aarch64-Setup.exe",
           "digest": "66a40d251938c3f7b1a19016007cd31f3f8148b80fb7d13403c859971205dfe1"
         },
         "linux_x86_64_appimage": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.3.0/Mukwa-x86_64.AppImage",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.3.0/Mukwa-x86_64.AppImage",
           "digest": "659440ab4eb1ec1e488a67709e5b1e97fb2c8a752ed24ec3fd81e363e9b4cb3e"
         },
         "linux_x86_64_tarball": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.3.0/mukwa-x86_64.tar.gz",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.3.0/mukwa-x86_64.tar.gz",
           "digest": "3297c4f2d9f3cfecd9e06f1ca531f67b3cd9b7fca80fe61f0689feeb720307f4"
         },
         "linux_x86_64_deb": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.3.0/Mukwa-x86_64.deb",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.3.0/Mukwa-x86_64.deb",
           "digest": "631e38b8d1390728048835ef516febcf9aba7b1efc4425e28dd34461b01b3320"
         }
       },
@@ -140,23 +167,23 @@
       "published_at": "2026-10-11T01:00:59Z",
       "artifacts": {
         "windows_x86_64_exe": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.2.4/Mukwa-x86_64-Setup.exe",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.2.4/Mukwa-x86_64-Setup.exe",
           "digest": "a49e2df6f9d5b2cc97d4726d7c0009f2668f407dc5e3492bb20b5f2ade06e8d1"
         },
         "windows_aarch64_exe": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.2.4/Mukwa-aarch64-Setup.exe",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.2.4/Mukwa-aarch64-Setup.exe",
           "digest": "e75ce719397ff6b353d68f0829702fd8b1d877a54609c8925133cc438119f24d"
         },
         "linux_x86_64_appimage": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.2.4/Mukwa-x86_64.AppImage",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.2.4/Mukwa-x86_64.AppImage",
           "digest": "bad4ad90a8191a66919cbb06049a53364d68cd0cabfa36d0f689de4ba8f3eee5"
         },
         "linux_x86_64_tarball": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.2.4/mukwa-x86_64.tar.gz",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.2.4/mukwa-x86_64.tar.gz",
           "digest": "cc43f8da3799971c9eb0f3cd4f64ffe2f5c97944907b97f859545da274045d97"
         },
         "linux_x86_64_deb": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.2.4/Mukwa-x86_64.deb",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.2.4/Mukwa-x86_64.deb",
           "digest": "9588a404d7aa4425746f714a13b0ff3abf226323426b175b4e5b0769024fa01a"
         }
       },
@@ -167,23 +194,23 @@
       "published_at": "2026-10-10T16:39:51Z",
       "artifacts": {
         "windows_x86_64_exe": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.2.3/Mukwa-x86_64-Setup.exe",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.2.3/Mukwa-x86_64-Setup.exe",
           "digest": "a953deaae8cbd3d594e61e1806757771e2a711f9f9849fccc70ab87686aabc50"
         },
         "windows_aarch64_exe": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.2.3/Mukwa-aarch64-Setup.exe",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.2.3/Mukwa-aarch64-Setup.exe",
           "digest": "0c83c69a382daba4ed0ccb6170ba1f5de322f0a81e31a78bb6efc3867e718341"
         },
         "linux_x86_64_appimage": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.2.3/Mukwa-x86_64.AppImage",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.2.3/Mukwa-x86_64.AppImage",
           "digest": "cde4a5d7601120a5ebbb5c2451c01d86d4fc1c9492370cc2b8889ecbde57912c"
         },
         "linux_x86_64_tarball": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.2.3/mukwa-x86_64.tar.gz",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.2.3/mukwa-x86_64.tar.gz",
           "digest": "9828c6a4ac93d43390dcf8d10b6328aa341b7888a2ca36a4ebed920cdf08f2da"
         },
         "linux_x86_64_deb": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.2.3/Mukwa-x86_64.deb",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.2.3/Mukwa-x86_64.deb",
           "digest": "dc08ceb79429330dbc9da1625f3cd98aee3aa5ad0e9cb56ff99312395d2a8a9f"
         }
       },
@@ -194,23 +221,23 @@
       "published_at": "2026-10-07T20:02:16Z",
       "artifacts": {
         "windows_x86_64_exe": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.2.2/Mukwa-x86_64-Setup.exe",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.2.2/Mukwa-x86_64-Setup.exe",
           "digest": "700e4bc5fd018d3640e3ce1e712ee48fd505f384fbb36e991aec88ddd4426d33"
         },
         "windows_aarch64_exe": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.2.2/Mukwa-aarch64-Setup.exe",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.2.2/Mukwa-aarch64-Setup.exe",
           "digest": "b1e7d63ab3faa0f67a020d0e2316b067c10a7c99615147efec83c397eaa12e2c"
         },
         "linux_x86_64_appimage": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.2.2/Mukwa-x86_64.AppImage",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.2.2/Mukwa-x86_64.AppImage",
           "digest": "a4d1d4207b0c84dadaffb452981aeb0c92715eba6f3fd284578eff5d071d833b"
         },
         "linux_x86_64_tarball": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.2.2/mukwa-x86_64.tar.gz",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.2.2/mukwa-x86_64.tar.gz",
           "digest": "06879ae7b0aecf3c530157ebfa7b50fea44e5c931ca8cc71ca608c5b6f0fee92"
         },
         "linux_x86_64_deb": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.2.2/Mukwa-x86_64.deb",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.2.2/Mukwa-x86_64.deb",
           "digest": "ea42b4b9ac2ba0b0c4d97c738f90b722f95d839b3e42fa7d3f81f8e7e778bb8a"
         }
       },
@@ -221,23 +248,23 @@
       "published_at": "2026-10-04T21:22:34Z",
       "artifacts": {
         "windows_x86_64_exe": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.2.1/Mukwa-x86_64-Setup.exe",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.2.1/Mukwa-x86_64-Setup.exe",
           "digest": "c34d4eb0a5122abdd8bb6b964bc5fbbd783ee504dd546b797c8a78394b8cdd4c"
         },
         "windows_aarch64_exe": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.2.1/Mukwa-aarch64-Setup.exe",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.2.1/Mukwa-aarch64-Setup.exe",
           "digest": "894699e30115fa7a5c0e61431115ccc2687d4f59b32ed820c80dea4c99d75b80"
         },
         "linux_x86_64_appimage": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.2.1/Mukwa-x86_64.AppImage",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.2.1/Mukwa-x86_64.AppImage",
           "digest": "0e374d90f09c713bc547b387b74a4ecfa4ec4be803021f9b198882d845b5a763"
         },
         "linux_x86_64_tarball": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.2.1/mukwa-x86_64.tar.gz",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.2.1/mukwa-x86_64.tar.gz",
           "digest": "ad31613264ff221899a973f12327186bb65eff58be7ed3bcf40c2e294f479683"
         },
         "linux_x86_64_deb": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.2.1/Mukwa-x86_64.deb",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.2.1/Mukwa-x86_64.deb",
           "digest": "5507f99022d0743005e1eaac7dd294ac75a318759c6632c17c85536767823eb6"
         }
       },
@@ -248,19 +275,19 @@
       "published_at": "2026-09-22T04:38:01Z",
       "artifacts": {
         "windows_x86_64_exe": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.2.0/Mukwa-x86_64-Setup.exe",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.2.0/Mukwa-x86_64-Setup.exe",
           "digest": "75dd47d0a0045566f4965034e3810b46d12c140d6e2133b2cedc5c1bd638600b"
         },
         "windows_aarch64_exe": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.2.0/Mukwa-aarch64-Setup.exe",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.2.0/Mukwa-aarch64-Setup.exe",
           "digest": "c830480c62232961f7c899290d16323621f0d8ffae9aaa82e6bf164f5de5c892"
         },
         "linux_x86_64_appimage": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.2.0/Mukwa-x86_64.AppImage",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.2.0/Mukwa-x86_64.AppImage",
           "digest": "3fef027f2bd81398e44c7ca2c88d12c175d8cc812e875d01e98a9cc7f5dac293"
         },
         "linux_x86_64_tarball": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.2.0/mukwa-0.2.0-x86_64.tar.gz",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.2.0/mukwa-0.2.0-x86_64.tar.gz",
           "digest": "d126da2a82cfc4942e79d428e37bdf42919558ceacefcaa60b3b7814406a3781"
         }
       },
@@ -271,11 +298,11 @@
       "published_at": "2026-09-05T03:21:46Z",
       "artifacts": {
         "windows_x86_64_exe": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.1.2/Mukwa-x86_64-Setup.exe",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.1.2/Mukwa-x86_64-Setup.exe",
           "digest": "8d4e9663eaa675fe4e6500a160ff9c72c39ea6969d5aa644c2eb289c99b496d9"
         },
         "linux_x86_64_appimage": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.1.2/Mukwa-x86_64.AppImage",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.1.2/Mukwa-x86_64.AppImage",
           "digest": "8bd7e2f3cbc4cb9b5dc2d64b4f7e41e3f3aa8ff624964048cb0a209d0ac93684"
         }
       },
@@ -286,11 +313,11 @@
       "published_at": "2026-08-31T00:00:44Z",
       "artifacts": {
         "windows_x86_64_exe": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.1.1/Mukwa-x86_64-Setup.exe",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.1.1/Mukwa-x86_64-Setup.exe",
           "digest": "02a96833f136e639fac8c30122ad6ba9704924194251548a65ab8f3c9f4eff17"
         },
         "linux_x86_64_appimage": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.1.1/Mukwa-x86_64.AppImage",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.1.1/Mukwa-x86_64.AppImage",
           "digest": "0711f1cea7985aef42925865e7f8fd127ce728805006aa95ec6716577fbda548"
         }
       },
@@ -301,11 +328,11 @@
       "published_at": "2026-08-28T00:58:27Z",
       "artifacts": {
         "windows_x86_64_exe": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.1.0/Mukwa-x86_64-Setup.exe",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.1.0/Mukwa-x86_64-Setup.exe",
           "digest": "c6520c9ce5fb8d6e2612bea8ae028f02a27baea5f6becd40973f55d425f02ef3"
         },
         "linux_x86_64_appimage": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.1.0/Mukwa-x86_64.AppImage",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.1.0/Mukwa-x86_64.AppImage",
           "digest": "955cd731025d3424d76eb66845874c8e473cf96a8174c973c3f1d077097faa7a"
         }
       },
@@ -316,11 +343,11 @@
       "published_at": "2026-08-16T05:14:52Z",
       "artifacts": {
         "windows_x86_64_exe": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.1.0-alpha.6/Mukwa-x86_64-Setup.exe",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.1.0-alpha.6/Mukwa-x86_64-Setup.exe",
           "digest": "8e4602d299413567d482708e3875556a3a0dd09ad08b6d3bac1ffaaf07c7be7d"
         },
         "linux_x86_64_appimage": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.1.0-alpha.6/Mukwa-x86_64.AppImage",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.1.0-alpha.6/Mukwa-x86_64.AppImage",
           "digest": "fded5a61fd10773c26f36b727601269fe155c2ce3ec64be36684b7170e2e36b2"
         }
       },
@@ -331,7 +358,7 @@
       "published_at": "2026-08-11T21:50:54Z",
       "artifacts": {
         "windows_x86_64_exe": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.1.0-alpha.5/Mukwa-x86_64-Setup.exe",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.1.0-alpha.5/Mukwa-x86_64-Setup.exe",
           "digest": "dde605566799f0b5474aab5900b5360d21e4ebfcc95c0457153816054dcad2b9"
         }
       },
@@ -342,7 +369,7 @@
       "published_at": "2026-07-29T21:10:28Z",
       "artifacts": {
         "windows_x86_64_exe": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.1.0-alpha.4/Mukwa-x86_64-Setup.exe",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.1.0-alpha.4/Mukwa-x86_64-Setup.exe",
           "digest": "2f0ed1f44806c63e25fc97298e192b1ba96483e80e8391f85d9f47b64cd4fd02"
         }
       },
@@ -353,7 +380,7 @@
       "published_at": "2026-07-27T00:29:18Z",
       "artifacts": {
         "windows_x86_64_exe": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.1.0-alpha.3/Mukwa-x86_64-Setup.exe",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.1.0-alpha.3/Mukwa-x86_64-Setup.exe",
           "digest": "cf2724e771779245b767fc3b5b3029187a70a48e66b083a70044e7937d68d1ed"
         }
       },
@@ -364,7 +391,7 @@
       "published_at": "2026-07-22T01:29:06Z",
       "artifacts": {
         "windows_x86_64_exe": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.1.0-alpha.2/Mukwa-x86_64-Setup.exe",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.1.0-alpha.2/Mukwa-x86_64-Setup.exe",
           "digest": "c9bddfb77b90fd54dcb508f4e327f716c523824c5f54900e69e82ada7eb7472a"
         }
       },
@@ -375,7 +402,7 @@
       "published_at": "2026-07-20T03:39:56Z",
       "artifacts": {
         "windows_x86_64_exe": {
-          "download_url": "https://github.com/snubwoody/mukwa/releases/download/v0.1.0-alpha.1/Mukwa-x86_64-Setup.exe",
+          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.1.0-alpha.1/Mukwa-x86_64-Setup.exe",
           "digest": "0807b4d2daa1c747bd6f2c60270536d8ea6a0bc7a51f683c335c3a63355e07d7"
         }
       },
