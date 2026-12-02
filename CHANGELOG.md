@@ -1,5 +1,6 @@
 ## (unreleased)
 
+- Added quick assign popup.
 - Category combo boxes display the amount of money left to spend.
 - Fixed ready to budget not updating after creating an account.
 - Transactions invert when entering a negative inflow or outflow, e.g. entering a negative amount in the outflow cell
