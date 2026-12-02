@@ -7,15 +7,17 @@ mod settings;
 pub mod testing;
 pub mod ui;
 
+use jiff::civil::Date;
 use mukwa_core::Money;
 pub use mukwa_core::error::{Error, Result};
 pub use settings::SettingsStore;
+use uuid::Uuid;
 
 use crate::ui::MainWindow;
 use mukwa_core::migrator::Migrator;
-use mukwa_core::service::Service;
+use mukwa_core::service::{AccountType, Service};
 use rusqlite::Connection;
-use slint::ComponentHandle;
+use slint::{ComponentHandle, SharedString, ToSharedString};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
@@ -89,5 +91,65 @@ impl TryFromSlintArg<Money> for slint::SharedString {
 
     fn try_from_arg(self) -> std::result::Result<Money, Self::Err> {
         Money::from_str(&self)
+    }
+}
+
+impl TryFromSlintArg<Uuid> for SharedString {
+    type Err = uuid::Error;
+
+    fn try_from_arg(self) -> std::result::Result<Uuid, Self::Err> {
+        Uuid::from_str(&self)
+    }
+}
+
+impl TryFromSlintArg<String> for SharedString {
+    type Err = ();
+
+    fn try_from_arg(self) -> std::result::Result<String, Self::Err> {
+        Ok(self.to_string())
+    }
+}
+
+impl<T> TryFromSlintArg<T> for T {
+    type Err = ();
+
+    fn try_from_arg(self) -> std::result::Result<T, Self::Err> {
+        Ok(self)
+    }
+}
+
+impl TryFromSlintArg<Date> for ui::Date {
+    type Err = jiff::Error;
+
+    fn try_from_arg(self) -> std::result::Result<Date, Self::Err> {
+        Date::try_from(self)
+    }
+}
+
+impl TryFromSlintArg<AccountType> for ui::AccountType {
+    // TODO: change this to ! once flathub moves to rust 1.100
+    type Err = ();
+    fn try_from_arg(self) -> std::result::Result<AccountType, Self::Err> {
+        let account_type = match self {
+            ui::AccountType::Cash => AccountType::Cash,
+            ui::AccountType::Credit => AccountType::Credit,
+        };
+        Ok(account_type)
+    }
+}
+
+pub trait ToSlintType<T> {
+    fn to_slint_type(self) -> T;
+}
+
+impl ToSlintType<SharedString> for Money {
+    fn to_slint_type(self) -> SharedString {
+        self.to_shared_string()
+    }
+}
+
+impl<T> ToSlintType<T> for T {
+    fn to_slint_type(self) -> T {
+        self
     }
 }
