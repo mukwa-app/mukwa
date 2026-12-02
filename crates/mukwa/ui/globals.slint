@@ -147,6 +147,7 @@ export global CategoryState {
     callback move-category(id: string, group-id: string);
     callback create-category-group(title: string);
     callback load-state();
+    callback move-budget-money(from: string, to: string, amount: string, date: Date);
 
     pure callback has-budget-target(category-id: string) -> bool;
     pure callback get-budget-target(category-id: string) -> string;

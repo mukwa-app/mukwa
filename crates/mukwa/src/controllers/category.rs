@@ -329,6 +329,15 @@ impl CategoryController {
             }
         });
 
+        category_state.on_move_budget_money({
+            let mut controller = controller.clone();
+            move |from, to, amount, date| {
+                if let Err(err) = controller.move_budget_money(&from, &to, &amount, date) {
+                    warn!("{:?}", err);
+                }
+            }
+        });
+
         category_state.on_total_assigned_in_group({
             let controller = controller.clone();
             move |id, date| {
@@ -498,6 +507,43 @@ impl CategoryController {
         let category_id = Uuid::parse_str(category_id)?;
         self.service.delete_budget_target(category_id)?;
         Ok(())
+    }
+
+    fn move_budget_money(
+        &mut self,
+        from: &str,
+        to: &str,
+        amount: &str,
+        date: ui::Date,
+    ) -> anyhow::Result<()> {
+        // TODO: if nothing is selected then just return
+        // Api.money-to-float(text-field.text)
+        // TODO: assign in the current month
+        // TODO: only move max of this budget
+        // TODO: add instead
+        // TODO: add to simulacrum
+        // TODO: what about previous and forward dates
+        debug_assert!(from != to);
+        let from = Uuid::parse_str(from)?;
+        let to = Uuid::parse_str(to)?;
+        let amount = Money::from_str(amount)?;
+        let date = Date::try_from(date)?;
+        let budgets = self.service.fetch_budgets()?;
+        let assigned = budgets
+            .iter()
+            .find(|b| {
+                b.year == date.year() as i64
+                    && b.month == date.month() as i64
+                    && b.category_id == from
+            })
+            .map(|b| b.amount)
+            .unwrap_or_default();
+        let diff = (assigned - amount).max(Money::ZERO);
+        self.service
+            .assign_money(to, amount.min(assigned), date.year_month())?;
+        self.service.assign_money(from, diff, date.year_month())?;
+        self.load_state()?;
+        anyhow::Ok(())
     }
 
     fn get_budget_target(&self, category_id: &str) -> crate::Result<Money> {

@@ -9,9 +9,9 @@ use jiff::{ToSpan, ZonedDateTime};
 use mukwa::testing::{self, ElementHandleExt, find_by_accessible_label, find_by_type_name};
 use mukwa::ui::{CategoryState, MainWindow, Settings};
 use mukwa::{SettingsStore, controllers};
-use mukwa_core::create_test_db;
 use mukwa_core::service::{AccountType, CreateBudgetOpts};
 use mukwa_core::{Currency, Money, fmt::CurrencyFormatter, service::Service};
+use mukwa_core::{DateExt, create_test_db};
 use slint::{
     ComponentHandle, Model, PhysicalSize, SharedString, ToSharedString,
     platform::{Key, PointerEventButton},
@@ -990,4 +990,55 @@ fn category_progress_bar() -> Result<()> {
     );
     run_test(&[(now, Money::new(20))], &[(now, Money::new(10))], now, 0.5);
     Ok(())
+}
+
+#[test]
+fn move_money() -> anyhow::Result<()> {
+    let (app, mut service) = setup()?;
+    service.create_account("", AccountType::Cash)?;
+    service.create_income().amount(Money::new(100)).submit()?;
+    let group = service.create_category_group("")?;
+    let category1 = service.create_category("", group.id)?;
+    let category2 = service.create_category("", group.id)?;
+
+    service.assign_money(
+        category1.id,
+        Money::new(70),
+        ZonedDateTime::now().date().year_month(),
+    )?;
+    let category_state: CategoryState = app.global();
+    category_state.invoke_load_state();
+
+    let root_element = app.root_element();
+    root_element.find_by_accessible_label("Spending").click();
+    root_element
+        .find_by_accessible_id(&category1.id.to_string())
+        .click();
+
+    let quick_assign = root_element.find_by_type_name("QuickAssign");
+    quick_assign.find_by_accessible_label("Move money").click();
+    send_keyboard_string_sequence(&app, "20");
+    quick_assign.find_by_type_name("ComboBox").click();
+    quick_assign
+        .find_by_accessible_value(&category2.id.to_string())
+        .click();
+    let budgets: Vec<_> = category_state.get_budgets().iter().collect();
+    dbg!(budgets);
+    quick_assign.find_by_accessible_label("Confirm").click();
+
+    dbg!(service.fetch_budgets()?);
+    let budgets: Vec<_> = category_state.get_budgets().iter().collect();
+    dbg!(budgets);
+    let category1_budget = category_state.invoke_get_budget(
+        category1.id.to_shared_string(),
+        ZonedDateTime::now().date().into(),
+    );
+    let category2_budget = category_state.invoke_get_budget(
+        category2.id.to_shared_string(),
+        ZonedDateTime::now().date().into(),
+    );
+    assert_eq!(category1_budget.amount, Money::new(50).to_shared_string());
+    assert_eq!(category2_budget.amount, Money::new(20).to_shared_string());
+
+    anyhow::Ok(())
 }
