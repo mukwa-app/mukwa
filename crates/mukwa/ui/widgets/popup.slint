@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Wakunguma Kalimukwa
+
+import { Colors } from "../colors.slint";
+
+export component Popup inherits PopupWindow {
+    close-policy: close-on-click-outside;
+    width: 250px;
+    in property <color> background: Colors.page;
+    in property <length> border-radius: 12px;
+
+    Rectangle {
+        background: background;
+        border-radius: border-radius;
+        border-width: 1px;
+        border-color: Colors.borderNeutral;
+    }
+}
