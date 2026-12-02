@@ -326,6 +326,15 @@ impl CategoryController {
             }
         });
 
+        category_state.on_move_budget_money({
+            let controller = controller.clone();
+            move |from, to, amount, date| {
+                if let Err(err) = controller.move_budget_money(&from, &to, &amount, date) {
+                    warn!("{:?}", err);
+                }
+            }
+        });
+
         category_state.on_total_assigned_in_group({
             let controller = controller.clone();
             move |id, date| {
@@ -495,6 +504,39 @@ impl CategoryController {
         let category_id = Uuid::parse_str(category_id)?;
         self.service.delete_budget_target(category_id)?;
         Ok(())
+    }
+
+    fn move_budget_money(
+        &self,
+        from: &str,
+        to: &str,
+        amount: &str,
+        date: ui::Date,
+    ) -> anyhow::Result<()> {
+        // TODO: if nothing is selected then just return
+        // Api.money-to-float(text-field.text)
+        // TODO: assign in the current month
+        // TODO: only move max of this budget
+        // TODO: add instead
+        debug_assert!(from != to);
+        let from = Uuid::parse_str(from).inspect_err(|_| {
+            #[cfg(debug_assertions)]
+            panic!()
+        })?;
+        let to = Uuid::parse_str(to).inspect_err(|_| {
+            #[cfg(debug_assertions)]
+            panic!()
+        })?;
+        let amount = Money::from_str(amount).inspect_err(|_| {
+            #[cfg(debug_assertions)]
+            panic!()
+        })?;
+        let date = Date::try_from(date).inspect_err(|_| {
+            #[cfg(debug_assertions)]
+            panic!()
+        })?;
+
+        anyhow::Ok(())
     }
 
     fn get_budget_target(&self, category_id: &str) -> crate::Result<Money> {

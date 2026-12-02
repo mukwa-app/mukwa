@@ -146,6 +146,7 @@ export global CategoryState {
     callback move-category(id: string, group-id: string);
     callback create-category-group(title: string);
     callback load-state();
+    callback move-budget-money(from: string, to: string, amount: string, date: Date);
 
     pure callback has-budget-target(category-id: string) -> bool;
     pure callback get-budget-target(category-id: string) -> string;
@@ -166,6 +167,10 @@ export global CategoryState {
     pure callback total-assigned-in-group(id: string, date: Date) -> string;
     pure callback left-to-spend-in-group(id: string, date: Date) -> string;
     pure callback get-category-options(categories: [Category]) -> [ComboBoxItem];
+
+    public function assign-money(category-id: string,month: Date, amount: string) {
+        CategoryState.edit-budget(CategoryState.get-budget(category-id, month).id, amount);
+    }
 
     in-out property <[Category]> categories;
     in-out property <[CategoryGroup]> category-groups;

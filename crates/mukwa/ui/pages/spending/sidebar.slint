@@ -14,6 +14,7 @@ import {
     TextField,
     ProgressBar,
     IconButton,
+    ComboBox, Popup,
 } from "../../widgets.slint";
 import { Settings } from "../../settings.slint";
 import { Icons } from "../../icons.slint";
@@ -83,15 +84,77 @@ component CreateBudgetTarget inherits VerticalLayout {
     }
 }
 
+component QuickAssign inherits Rectangle {
+    in property <Category> category;
+    border-radius: 12px;
+    background: Colors.page;
+
+    VerticalLayout {
+        padding: 12px;
+
+        Text {
+            text: @tr("Quick Assign");
+            color: Colors.textBody;
+        }
+
+        button := PrimaryButton {
+            theme: neutral;
+            text: @tr("Move money");
+            clicked => popup.show();
+        }
+    }
+
+    popup := Popup {
+        x: button.x;
+        width: button.width;
+
+        VerticalLayout {
+            spacing: 12px;
+            padding: 12px;
+
+            text-field := TextField {
+                label: @tr("Move");
+                input-type: decimal;
+            }
+
+            combobox := ComboBox {
+                label: @tr("To");
+                options: CategoryState.get-category-options(CategoryState.categories);
+            }
+
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: end;
+
+                PrimaryButton {
+                    text: @tr("Cancel");
+                    theme: ghost;
+                    clicked => {
+                        popup.close();
+                    }
+                }
+
+                PrimaryButton {
+                    text: @tr("Confirm");
+                    clicked => {
+                        CategoryState.move-budget-money(category.id,combobox.current-value,text-field.text, CategoryState.current-month);
+                        popup.close();
+                    }
+                }
+            }
+        }
+    }
+}
+
 component BudgetTarget inherits Rectangle {
     in property <Category> category;
     property <Budget> budget: CategoryState.get-budget(category.id, CategoryState.current-month);
-    // TODO: use enum
     property <bool> form-active: false;
     property <bool> is-editing: false;
     property <bool> has-target: CategoryState.has-budget-target(category.id);
     property <string> target: CategoryState.get-budget-target(category.id);
     border-radius: 12px;
+    background: Colors.page;
     callback assigned();
 
     changed category => {
@@ -246,6 +309,10 @@ export component SpendingPageSideBar inherits Rectangle {
         BudgetTarget {
             category: category;
             assigned => assigned();
+        }
+
+        QuickAssign {
+            category: category;
         }
     }
 }
