@@ -1497,6 +1497,10 @@ impl Service {
         let transactions = self.fetch_transactions()?;
 
         for transaction in transactions {
+            if transaction.kind == TransactionKind::Correction{
+                continue;
+            }
+
             // Add money deposited into cash accounts
             if transaction.transaction_type() == TransactionType::Income
                 && let Some(account_id) = transaction.receiver_id
