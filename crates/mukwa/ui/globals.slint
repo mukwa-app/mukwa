@@ -98,6 +98,9 @@ export global Api {
     pure callback int-to-money(int) -> string;
     pure callback today() -> string;
     pure callback format-money-without-symbol(value: string) -> string;
+    pure callback sub-money(string,string) -> string;
+    pure callback add-money(string,string) -> string;
+
     callback set-maximized(bool) -> bool;
     callback minimize();
 }
