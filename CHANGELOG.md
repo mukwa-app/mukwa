@@ -2,6 +2,7 @@
 
 - Category combo boxes display the amount of money left to spend.
 - Fixed ready to budget not updating after creating an account.
+- Fixed a bug where correction transactions were included in the ready to budget amount.
 - Transactions invert when entering a negative inflow or outflow, e.g. entering a negative amount in the outflow cell
   converts the transaction into an income.
 

@@ -48,6 +48,30 @@ fn left_to_assign() -> Result<()> {
 }
 
 #[test]
+fn exclude_correction_transaction_from_left_to_assign() -> Result<()> {
+    let connection = create_test_db();
+    let service = Service::new(connection);
+    let account = service.create_account("", AccountType::Cash)?;
+
+    service
+        .create_income()
+        .amount(Money::new(500))
+        .account(account.id)
+        .submit()?;
+
+    service
+        .create_income()
+        .amount(Money::new(200))
+        .account(account.id)
+        .kind(TransactionKind::Correction)
+        .submit()?;
+
+    let left_to_assign = service.left_to_assign()?;
+    assert_eq!(left_to_assign, Money::new(500));
+    Ok(())
+}
+
+#[test]
 fn left_to_assign_excludes_transfers_to_credit_accounts() -> Result<()> {
     let connection = create_test_db();
     let service = Service::new(connection);
