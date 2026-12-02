@@ -1,0 +1,133 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Wakunguma Kalimukwa
+
+use proc_macro2::TokenStream;
+use quote::{format_ident, quote};
+use syn::{
+    Error, FnArg, ImplItem, ImplItemFn, ItemImpl, Pat, ReturnType, Type, parse_macro_input,
+    spanned::Spanned,
+};
+
+/// Marks a method inside a `#[controller]` impl block as a callback. The `#[controller]`
+/// macro generates code to bind Rust methods to callbacks defined in Slint globals.
+#[proc_macro_attribute]
+pub fn callback(
+    _attr: proc_macro::TokenStream,
+    input: proc_macro::TokenStream,
+) -> proc_macro::TokenStream {
+    input
+}
+
+#[proc_macro_attribute]
+pub fn controller(
+    _attr: proc_macro::TokenStream,
+    input: proc_macro::TokenStream,
+) -> proc_macro::TokenStream {
+    let item = parse_macro_input!(input as ItemImpl);
+    let mut callbacks: Vec<TokenStream> = vec![];
+
+    for item in &item.items {
+        if let ImplItem::Fn(method) = item {
+            let is_callback = method
+                .attrs
+                .iter()
+                .any(|attr| attr.path().is_ident("callback"));
+            if !is_callback {
+                continue;
+            }
+            match generate_callback(method) {
+                Ok(callback) => {
+                    callbacks.push(callback);
+                }
+                Err(err) => return err.into_compile_error().into(),
+            }
+        }
+    }
+
+    let self_ty = &item.self_ty;
+    let (impl_generics, _, where_clause) = item.generics.split_for_impl();
+    // TODO: use full paths
+    // TODO: check that it has type Global;
+    let stream = quote! {
+        #item
+
+        impl #impl_generics #self_ty #where_clause {
+            fn register_callbacks<G>(&self,global: &G) {
+                 use crate::{ToSlintType,TryFromSlintArg};
+
+                #(#callbacks)*
+            }
+        }
+    };
+    stream.into()
+}
+
+fn generate_callback(method: &ImplItemFn) -> Result<TokenStream, syn::Error> {
+    if method.sig.asyncness.is_some() {
+        return Err(syn::Error::new_spanned(
+            &method.sig.ident,
+            "callbacks cannot be async",
+        ));
+    }
+
+    let ident = &method.sig.ident;
+    let mut closure_args = vec![];
+    for input in &method.sig.inputs {
+        let FnArg::Typed(arg) = &input else {
+            continue;
+        };
+
+        match arg.pat.as_ref() {
+            Pat::Ident(pat_ident) => {
+                let closure_arg = quote! {
+                    #pat_ident
+                };
+                closure_args.push(closure_arg);
+            }
+            other => {
+                return Err(Error::new(
+                    other.span(),
+                    "expected a simple argument name (destucturing and _ patterns are not supported in callbacks)",
+                ));
+            }
+        }
+    }
+
+    let returns_result = match &method.sig.output {
+        ReturnType::Type(_, ty) if let Type::Path(type_path) = ty.as_ref() => type_path
+            .path
+            .segments
+            .last()
+            .is_some_and(|s| s.ident == "Result"),
+        _ => false,
+    };
+
+    let call_expr = if returns_result {
+        quote! {
+            match controller.#ident(#(#closure_args.try_from_arg().unwrap()),*){
+                Ok(val) => val.to_slint_type(),
+                Err(err) => {
+                    // TODO: maybe debug_assert!() here #[callback(debug_infallible)]
+                    // FIXME: temporarily disabled so that output is easier to see
+                    // ::tracing::warn!("{:?}",err);
+                    ::std::default::Default::default()
+                }
+            }
+        }
+    } else {
+        quote! {
+            controller.#ident(#(#closure_args.try_from_arg().unwrap()),*).to_slint_type()
+        }
+    };
+
+    let callback_ident = format_ident!("on_{}", ident);
+    let stream = quote! {
+        global.#callback_ident({
+            let controller = self.clone();
+            move |#(#closure_args),*|{
+                #call_expr
+            }
+        });
+    };
+    Ok(stream)
+}

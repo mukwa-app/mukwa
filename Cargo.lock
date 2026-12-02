@@ -3748,6 +3748,7 @@ dependencies = [
  "i-slint-backend-testing",
  "jiff",
  "mukwa-core",
+ "mukwa-macros",
  "native-dialog",
  "rusqlite",
  "semver",
@@ -3791,6 +3792,15 @@ dependencies = [
  "ureq",
  "uuid",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "mukwa-macros"
+version = "0.4.1"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
 ]
 
 [[package]]

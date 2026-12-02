@@ -8,7 +8,8 @@ use jiff::civil::Date;
 use mukwa_core::Money;
 use mukwa_core::error::ErrorExt;
 use mukwa_core::service::{AccountType, Service, TransactionKind, TransactionType};
-use slint::{ComponentHandle, Global, Model, ModelRc, ToSharedString, VecModel};
+use mukwa_macros::{callback, controller};
+use slint::{ComponentHandle, Global, Model, ModelRc, SharedString, ToSharedString, VecModel};
 use std::rc::Rc;
 use std::str::FromStr;
 use tracing::{info, warn};
@@ -16,7 +17,7 @@ use uuid::Uuid;
 
 /// Binds the `AccountState` global callbacks and properties.
 pub fn bind(app: &MainWindow, service: &Service) -> crate::Result<()> {
-    AccountController::bind(app, service);
+    // AccountController::bind(app, service);
     Ok(())
 }
 
@@ -26,6 +27,7 @@ pub struct AccountController {
     service: Service,
 }
 
+#[controller]
 impl AccountController {
     pub fn bind(app: &MainWindow, service: &Service) -> Self {
         let state: AccountState = app.global();
@@ -33,118 +35,53 @@ impl AccountController {
             state: Rc::new(state.as_weak().unwrap()),
             service: service.clone(),
         };
-
-        state.on_account_balance({
-            let controller = controller.clone();
-            move |id| {
-                controller
-                    .account_balance(&id)
-                    .context("Failed to calculate account balance")
-                    .inspect_err(|err| warn!("{}", err.report()))
-                    .unwrap_or_default()
-                    .to_shared_string()
-            }
-        });
-
-        state.on_create_account({
-            let controller = controller.clone();
-            move |name, account_type, balance| {
-                if let Err(err) = controller
-                    .create_account(&name, account_type, &balance)
-                    .context("Failed to create account")
-                {
-                    warn!("{}", err.report());
-                }
-            }
-        });
-
-        state.on_delete_account({
-            let controller = controller.clone();
-            move |id| {
-                if let Err(err) = controller
-                    .delete_account(&id)
-                    .context("Failed to delete account")
-                {
-                    warn!("{}", err.report());
-                }
-            }
-        });
-
-        state.on_load_accounts({
-            let controller = controller.clone();
-            move || {
-                if let Err(err) = controller
-                    .load_accounts()
-                    .context("Failed to load accounts")
-                {
-                    warn!("{}", err.report());
-                }
-            }
-        });
-
-        state.on_total_balance({
-            let state = state.as_weak();
-            move || {
-                let state = state.unwrap();
-                let mut total = Money::ZERO;
-                for account in state.get_accounts().iter() {
-                    total += Money::from_str(&account.balance).unwrap_or_default();
-                }
-                total.to_shared_string()
-            }
-        });
-
-        state.on_get_account({
-            let state = state.as_weak();
-            move |id| {
-                let state = state.unwrap();
-                state
-                    .get_accounts()
-                    .iter()
-                    .find(|a| a.id == id)
-                    .unwrap_or_default()
-            }
-        });
-
-        state.on_total_spent_all({
-            let service = service.clone();
-            move |month| match service.fetch_transactions() {
-                Ok(transactions) => {
-                    let date = Date::new(month.year as i16, month.month as i8, month.day as i8)
-                        .unwrap_or(ZonedDateTime::now().date());
-                    let total: Money = transactions
-                        .iter()
-                        .filter(|t| t.transaction_type() == TransactionType::Expense)
-                        .filter(|t| t.date.year() == date.year() && t.date.month() == date.month())
-                        .map(|t| t.amount)
-                        .sum();
-                    total.to_shared_string()
-                }
-                Err(err) => {
-                    warn!("Error while calculating total spent: {err}");
-                    Money::ZERO.to_shared_string()
-                }
-            }
-        });
-
+        controller.register_callbacks(&state);
         controller.state.invoke_load_accounts();
         controller
     }
 
+    #[callback]
+    fn total_spent_all(&self, date: Date) -> anyhow::Result<Money> {
+        let total = self
+            .service
+            .fetch_transactions()?
+            .iter()
+            .filter(|t| t.transaction_type() == TransactionType::Expense)
+            .filter(|t| t.date.year() == date.year() && t.date.month() == date.month())
+            .map(|t| t.amount)
+            .sum();
+        Ok(total)
+    }
+
+    #[callback]
+    fn get_account(&self, id: SharedString) -> ui::Account {
+        self.state
+            .get_accounts()
+            .iter()
+            .find(|a| a.id == id)
+            .unwrap_or_default()
+    }
+
+    #[callback]
+    fn total_balance(&self) -> Money {
+        let mut total = Money::ZERO;
+        for account in self.state.get_accounts().iter() {
+            total += Money::from_str(&account.balance).unwrap_or_default();
+        }
+        total
+    }
+
     /// Creates a new account.
+    #[callback]
     fn create_account(
         &self,
-        name: &str,
-        account_type: ui::AccountType,
-        balance: &str,
+        name: String,
+        account_type: AccountType,
+        balance: String,
     ) -> crate::Result<()> {
-        let account_type = match account_type {
-            ui::AccountType::Cash => AccountType::Cash,
-            ui::AccountType::Credit => AccountType::Credit,
-        };
-        let account = self.service.create_account(name, account_type)?;
+        let account = self.service.create_account(&name, account_type)?;
 
-        if let Ok(starting_balance) = Money::from_str(balance) {
+        if let Ok(starting_balance) = Money::from_str(&balance) {
             match account_type {
                 AccountType::Cash => {
                     self.service
@@ -173,8 +110,8 @@ impl AccountController {
     }
 
     /// Deletes an account and all associated transactions.
-    fn delete_account(&self, id: &str) -> crate::Result<()> {
-        let id = Uuid::parse_str(id)?;
+    #[callback]
+    fn delete_account(&self, id: Uuid) -> crate::Result<()> {
         self.service.delete_account(id)?;
         info!("Deleted account {id}");
         self.load_accounts()?;
@@ -182,11 +119,12 @@ impl AccountController {
         Ok(())
     }
 
-    fn account_balance(&self, id: &str) -> crate::Result<Money> {
-        let id = Uuid::parse_str(id)?;
+    #[callback]
+    fn account_balance(&self, id: Uuid) -> crate::Result<Money> {
         self.service.account_balance(id)
     }
 
+    #[callback]
     fn load_accounts(&self) -> crate::Result<()> {
         let accounts = self.service.fetch_accounts()?;
         let mut account_list = vec![];

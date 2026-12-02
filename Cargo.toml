@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "crates/core",
     "crates/mukwa",
+    "crates/macros",
     "crates/utils",
     "benches",
     "tests/component",
