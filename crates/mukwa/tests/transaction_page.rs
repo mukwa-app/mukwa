@@ -4,7 +4,8 @@
 use std::ops::ControlFlow;
 
 use i_slint_backend_testing::{
-    AccessibleRole, ElementHandle, ElementRoot, mock_elapsed_time, send_keyboard_string_sequence,
+    AccessibleRole, ElementHandle, ElementRoot, mock_elapsed_time, send_key_combo,
+    send_keyboard_string_sequence,
 };
 use jiff::ZonedDateTime;
 use mukwa::Result;
@@ -14,8 +15,9 @@ use mukwa::{
         self, AccountState, CategoryState, CreateTransactionOpts, Settings, State, TransactionState,
     },
 };
-use mukwa_core::service::{CreateBudgetOpts, TransactionKind};
+use mukwa_core::service::{CreateBudgetOpts, TransactionKind, TransactionType};
 use mukwa_core::{Currency, Money, fmt::CurrencyFormatter, service::AccountType};
+use slint::PhysicalSize;
 use slint::{
     ComponentHandle, Model, SharedString, ToSharedString,
     platform::{Key, PointerEventButton},
@@ -249,22 +251,6 @@ fn account_balance_does_not_update_with_search() -> Result<()> {
 }
 
 #[test]
-fn editing_transaction_does_not_reload_all_transactions() -> Result<()> {
-    let (app, service) = setup()?;
-    let transaction_state: TransactionState = app.global();
-    let settings: Settings = app.global();
-    settings.set_currency_code("USD".to_shared_string());
-    service.create_account("", AccountType::Cash)?;
-
-    service.create_expense().amount(Money::new(50)).submit()?;
-    service.create_income().amount(Money::new(50)).submit()?;
-    transaction_state.invoke_load_transactions();
-
-    service.create_income().amount(Money::new(50)).submit()?;
-    Ok(())
-}
-
-#[test]
 fn transactions_shown_in_table() -> Result<()> {
     let (app, service) = setup()?;
     let state = app.global::<State>();
@@ -309,7 +295,7 @@ fn transactions_shown_in_table() -> Result<()> {
         .find_all();
     assert_eq!(rows.len(), 1);
 
-    let test_has_text = |type_name: &str, text: &str| {
+    let assert_has_text = |type_name: &str, text: &str| {
         let cell = rows[0]
             .query_descendants()
             .match_type_name(type_name)
@@ -326,15 +312,70 @@ fn transactions_shown_in_table() -> Result<()> {
     let mut formatter = CurrencyFormatter::new();
     formatter.set_currency(Currency::USD);
 
-    test_has_text("CategoryCell", "Entertainment");
-    test_has_text("AccountCell", "Cash Account");
-    test_has_text("MoneyCell", &formatter.format_money(Money::new(500))?);
-    test_has_text("NoteCell", "Note");
-    test_has_text(
+    assert_has_text("CategoryCell", "Entertainment");
+    assert_has_text("AccountCell", "Cash Account");
+    assert_has_text("MoneyCell", &formatter.format_money(Money::new(500))?);
+    assert_has_text("NoteCell", "Note");
+    assert_has_text(
         "DateCell",
         &state.invoke_format_date(SharedString::from("2026-10-12")),
     );
     Ok(())
+}
+
+#[test]
+fn negative_outflow_inverts_expense() -> anyhow::Result<()> {
+    let (app, service) = setup()?;
+
+    service.create_account("", AccountType::Cash)?;
+    service.create_expense().amount(Money::new(50)).submit()?;
+    let state: TransactionState = app.global();
+    state.invoke_load_transactions();
+
+    let root_element = app.root_element();
+    root_element
+        .find_by_type_name("TransactionRow")
+        .find_by_id("TransactionRow::outflow-cell")
+        .click();
+    send_keyboard_string_sequence(&app, "-");
+    send_key_combo(&app, [Key::Return]);
+
+    let transactions = service.fetch_transactions()?;
+    let transaction = &transactions[0];
+    assert_eq!(transaction.amount, Money::new(50));
+    assert_eq!(transaction.transaction_type(), TransactionType::Income);
+    // TODO: test
+    // - Transfers
+    // - Starting balance
+    // - Correction
+    anyhow::Ok(())
+}
+
+#[test]
+fn negative_inflow_inverts_income() -> anyhow::Result<()> {
+    let (app, service) = setup()?;
+    let window = app.window();
+    // Slightly hacky because the table cell widths are messed up
+    window.set_size(PhysicalSize::new(2200, 1200));
+
+    service.create_account("", AccountType::Cash)?;
+    service.create_income().amount(Money::new(50)).submit()?;
+    let state: TransactionState = app.global();
+    state.invoke_load_transactions();
+
+    let root_element = app.root_element();
+    root_element
+        .find_by_type_name("TransactionRow")
+        .find_by_id("TransactionRow::inflow-cell")
+        .click();
+    send_keyboard_string_sequence(&app, "-");
+    send_key_combo(&app, [Key::Return]);
+
+    let transactions = service.fetch_transactions()?;
+    let transaction = &transactions[0];
+    assert_eq!(transaction.amount, Money::new(50));
+    assert_eq!(transaction.transaction_type(), TransactionType::Expense);
+    anyhow::Ok(())
 }
 
 #[test]

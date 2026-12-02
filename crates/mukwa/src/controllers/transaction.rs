@@ -555,7 +555,11 @@ impl TransactionController {
     fn set_transaction_outflow(&self, id: &str, amount: &str) -> crate::Result<()> {
         let id = Uuid::parse_str(id)?;
         let amount = Money::from_str(amount)?;
-        let transaction = self.service.set_transaction_outflow(id, amount)?;
+        let transaction = if amount.inner().is_negative() {
+            self.service.set_transaction_inflow(id, amount.abs())?
+        } else {
+            self.service.set_transaction_outflow(id, amount.abs())?
+        };
         self.replace_transaction(transaction);
         Ok(())
     }
@@ -563,7 +567,11 @@ impl TransactionController {
     fn set_transaction_inflow(&self, id: &str, amount: &str) -> crate::Result<()> {
         let id = Uuid::parse_str(id)?;
         let amount = Money::from_str(amount)?;
-        let transaction = self.service.set_transaction_inflow(id, amount)?;
+        let transaction = if amount.inner().is_negative() {
+            self.service.set_transaction_outflow(id, amount.abs())?
+        } else {
+            self.service.set_transaction_inflow(id, amount.abs())?
+        };
         self.replace_transaction(transaction);
         Ok(())
     }
