@@ -1497,7 +1497,7 @@ impl Service {
         let transactions = self.fetch_transactions()?;
 
         for transaction in transactions {
-            if transaction.kind == TransactionKind::Correction{
+            if transaction.kind == TransactionKind::Correction {
                 continue;
             }
 
