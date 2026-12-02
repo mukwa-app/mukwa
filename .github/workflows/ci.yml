@@ -21,7 +21,29 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - run: rustup component add --toolchain nightly-2026-10-13 rustfmt
+      - name: Install mold
+        if: ${{runner.os == 'Linux'}}
+        run: sudo apt install mold clang
+      - uses: cargo-bins/cargo-binstall@main
+      - run: cargo binstall slint-lsp -y
+        name: Install slint-lsp
+      - name: Install system dependencies
+        if: ${{runner.os == 'Linux'}}
+        run: |
+          sudo apt update
+          sudo apt install libx11-xcb-dev \
+          xinput \
+          libinput10 \
+          libxcursor-dev \
+          libxkbcommon-x11-dev \
+          libfontconfig1-dev \
+          pkg-config \
+          libx11-dev
       - run: cargo fmt --check
+      - run: |
+          slint-lsp format crates/mukwa/ui/**/*.slint --inline
+          slint-lsp format tests/component/**/*.slint --inline
+          git diff --exit-code -- '*.slint'
   clippy:
     strategy:
       fail-fast: false

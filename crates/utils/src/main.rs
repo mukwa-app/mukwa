@@ -11,7 +11,7 @@ use mukwa_core::service::{AccountType, GroupKind, Service};
 use rusqlite::Connection;
 use std::collections::HashSet;
 use std::fmt::Write;
-use std::fs;
+use std::fs::{self};
 use std::io::{BufReader, Cursor, Read};
 use std::path::PathBuf;
 use tracing::{info, warn};
@@ -172,7 +172,7 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Generate a database filled with random realistic data.
+    /// Generate a database filled with random semi-realistic data.
     Faker {
         /// The path to the sqlite database file
         #[arg(short, long, default_value = "data.sqlite")]
@@ -260,6 +260,7 @@ fn main() {
 
     if let Err(err) = run() {
         warn!("{}", err.report());
+        std::process::exit(1)
     }
 }
 
