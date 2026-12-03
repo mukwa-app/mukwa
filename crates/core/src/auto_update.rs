@@ -44,9 +44,17 @@ impl Manifest {
             };
 
             for asset in &release.assets {
-                let mut platform = Platform::WindowsX64;
+                let mut platform = Platform::Unknown;
                 if asset.name.ends_with("x86_64-Setup.exe") {
                     platform = Platform::WindowsX64;
+                }
+
+                if asset.name.ends_with("x86_64.dmg") {
+                    platform = Platform::MacosX64;
+                }
+
+                if asset.name.ends_with("aarch64.dmg") {
+                    platform = Platform::MacosArm64;
                 }
 
                 if asset.name.ends_with("aarch64-Setup.exe") {
@@ -90,12 +98,17 @@ pub enum Platform {
     WindowsX64,
     #[serde(rename = "windows_aarch64_exe")]
     WindowsArm64,
+    #[serde(rename = "macos_x86_64_dmg")]
+    MacosX64,
+    #[serde(rename = "macos_aarch64_dmg")]
+    MacosArm64,
     #[serde(rename = "linux_x86_64_appimage")]
     LinuxX64AppImage,
     #[serde(rename = "linux_x86_64_tarball")]
     LinuxX64Tarball,
     #[serde(rename = "linux_x86_64_deb")]
     LinuxX64Deb,
+    Unknown,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
