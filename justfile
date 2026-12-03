@@ -9,6 +9,9 @@ add-migration name:
 migrate:
     cargo run -p utils migrate up
 
+serve-docs:
+    sphinx-autobuild docs docs/_build/html --open-browser
+
 # Run the app
 run:
     cargo run --bin mukwa
