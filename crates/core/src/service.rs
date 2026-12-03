@@ -73,7 +73,7 @@ pub struct Category {
 #[derive(PartialOrd, PartialEq, Debug, Default, Clone, Copy)]
 pub enum GroupKind {
     #[default]
-    Standard,
+    Regular,
     CreditPayment,
 }
 
@@ -173,7 +173,7 @@ impl<'a> TryFrom<&Row<'a>> for CategoryGroup {
         let kind = if is_meta {
             GroupKind::CreditPayment
         } else {
-            GroupKind::Standard
+            GroupKind::Regular
         };
 
         Ok(CategoryGroup {

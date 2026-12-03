@@ -136,7 +136,7 @@ impl From<service::GroupKind> for GroupKind {
     fn from(value: service::GroupKind) -> Self {
         match value {
             service::GroupKind::CreditPayment => Self::CreditPayment,
-            service::GroupKind::Standard => Self::Standard,
+            service::GroupKind::Regular => Self::Regular,
         }
     }
 }

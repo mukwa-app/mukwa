@@ -132,7 +132,7 @@ impl ServiceFaker {
         let groups = service.fetch_category_groups()?;
         let groups: Vec<_> = groups
             .iter()
-            .filter(|g| g.kind == GroupKind::Standard)
+            .filter(|g| g.kind == GroupKind::Regular)
             .collect();
         for title in ServiceFaker::CATEGORY_TITLES {
             if fastrand::bool() {
