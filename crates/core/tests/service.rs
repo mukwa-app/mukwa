@@ -6,7 +6,8 @@ use jiff::{ToSpan, ZonedDateTime};
 use mukwa_core::Result;
 use mukwa_core::migrator::Migrator;
 use mukwa_core::service::{
-    AccountType, Category, CreateBudgetOpts, GroupKind, Service, TransactionKind, TransactionType,
+    AccountType, Category, CategoryKind, CreateBudgetOpts, GroupKind, Service, TransactionKind,
+    TransactionType,
 };
 use mukwa_core::{Money, create_test_db};
 use rstest::rstest;
@@ -239,13 +240,13 @@ fn cannot_delete_meta_category() -> Result<()> {
     let categories = service.fetch_categories()?;
     let category = categories
         .iter()
-        .find(|category| category.account_id.is_some())
+        .find(|category| matches!(category.kind, CategoryKind::CreditPayment { .. }))
         .unwrap();
     let result = service.delete_category(category.id);
     assert!(result.is_err());
     assert_eq!(
         result.err().unwrap().to_string(),
-        "Meta categories cannot be deleted"
+        "Credit payment categories cannot be deleted"
     );
 
     // Make sure it hasn't been deleted
@@ -1289,7 +1290,10 @@ fn move_money_from_category_to_credit_category() -> Result<()> {
         .submit()?;
 
     let categories = service.fetch_categories()?;
-    let credit_category = categories.iter().find(|c| c.account_id.is_some()).unwrap();
+    let credit_category = categories
+        .iter()
+        .find(|c| matches!(c.kind, CategoryKind::CreditPayment { .. }))
+        .unwrap();
 
     let available = service.available_to_spend(category.id, ZonedDateTime::now().date())?;
     assert_eq!(available, Money::new(-20));
