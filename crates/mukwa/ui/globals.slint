@@ -10,7 +10,12 @@ export enum AccountType {
 }
 
 export enum GroupKind {
-    standard,
+    regular,
+    credit-payment,
+}
+
+export enum CategoryKind {
+    regular,
     credit-payment,
 }
 
@@ -26,6 +31,7 @@ export struct Category {
     title: string,
     group-id: string,
     account-id: string,
+    kind: CategoryKind
 }
 
 export struct CategoryGroup {

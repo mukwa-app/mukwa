@@ -8,7 +8,7 @@ use jiff::civil::Date;
 use mukwa_core::Money;
 use mukwa_core::error::ErrorExt;
 use mukwa_core::plot::PieChart;
-use mukwa_core::service::{Category, Service, TransactionKind, TransactionType};
+use mukwa_core::service::{Category, CategoryKind, Service, TransactionKind, TransactionType};
 use slint::{ComponentHandle, Global, Model, ModelRc, SharedString, ToSharedString, VecModel};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -231,7 +231,7 @@ impl AnalyticsController {
                             id: Uuid::nil(),
                             title: "No category".to_string(),
                             group_id: Uuid::nil(),
-                            account_id: None,
+                            kind: CategoryKind::Regular,
                         };
                         let analytic = Analytic {
                             category,

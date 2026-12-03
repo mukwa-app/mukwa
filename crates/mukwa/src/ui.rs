@@ -110,14 +110,19 @@ impl From<&mukwa_core::service::Budget> for Budget {
 
 impl From<mukwa_core::service::Category> for Category {
     fn from(value: mukwa_core::service::Category) -> Self {
+        let account_id = match value.kind {
+            service::CategoryKind::CreditPayment { account_id } => Some(account_id),
+            service::CategoryKind::Regular => None,
+        };
+
         Self {
             id: value.id.to_shared_string(),
             title: value.title.to_shared_string(),
             group_id: value.group_id.to_shared_string(),
-            account_id: value
-                .account_id
+            account_id: account_id
                 .map(|id| id.to_shared_string())
                 .unwrap_or_default(),
+            kind: value.kind.into(),
         }
     }
 }
@@ -136,7 +141,7 @@ impl From<service::GroupKind> for GroupKind {
     fn from(value: service::GroupKind) -> Self {
         match value {
             service::GroupKind::CreditPayment => Self::CreditPayment,
-            service::GroupKind::Standard => Self::Standard,
+            service::GroupKind::Regular => Self::Regular,
         }
     }
 }
@@ -153,14 +158,19 @@ impl From<&mukwa_core::service::CategoryGroup> for CategoryGroup {
 
 impl From<&mukwa_core::service::Category> for Category {
     fn from(value: &mukwa_core::service::Category) -> Self {
+        let account_id = match value.kind {
+            service::CategoryKind::CreditPayment { account_id } => Some(account_id),
+            service::CategoryKind::Regular => None,
+        };
+
         Self {
             id: value.id.to_shared_string(),
             title: value.title.to_shared_string(),
             group_id: value.group_id.to_shared_string(),
-            account_id: value
-                .account_id
+            account_id: account_id
                 .map(|id| id.to_shared_string())
                 .unwrap_or_default(),
+            kind: value.kind.into(),
         }
     }
 }
@@ -299,6 +309,24 @@ impl From<&mukwa_core::service::Transaction> for Transaction {
             amount: value.amount.to_shared_string(),
             transaction_type: transaction_type.into(),
             audited: value.audited,
+        }
+    }
+}
+
+impl From<service::CategoryKind> for CategoryKind {
+    fn from(value: service::CategoryKind) -> Self {
+        match value {
+            service::CategoryKind::Regular => Self::Regular,
+            service::CategoryKind::CreditPayment { .. } => Self::CreditPayment,
+        }
+    }
+}
+
+impl From<&service::CategoryKind> for CategoryKind {
+    fn from(value: &service::CategoryKind) -> Self {
+        match value {
+            service::CategoryKind::Regular => Self::Regular,
+            service::CategoryKind::CreditPayment { .. } => Self::CreditPayment,
         }
     }
 }

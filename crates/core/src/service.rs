@@ -62,18 +62,27 @@ impl<'a> TryFrom<&Row<'a>> for Budget {
     }
 }
 
+#[derive(PartialOrd, PartialEq, Debug, Default, Clone, Copy)]
+pub enum CategoryKind {
+    #[default]
+    /// A regular category such as Groceries or Rent.
+    Regular,
+    /// A category tied to credit account.
+    CreditPayment { account_id: Uuid },
+}
+
 #[derive(PartialOrd, PartialEq, Debug, Default, Clone)]
 pub struct Category {
     pub id: Uuid,
     pub title: String,
     pub group_id: Uuid,
-    pub account_id: Option<Uuid>,
+    pub kind: CategoryKind,
 }
 
 #[derive(PartialOrd, PartialEq, Debug, Default, Clone, Copy)]
 pub enum GroupKind {
     #[default]
-    Standard,
+    Regular,
     CreditPayment,
 }
 
@@ -154,11 +163,16 @@ impl<'a> TryFrom<&Row<'a>> for Category {
             .get::<_, Option<String>>("account_id")?
             .map(|id| Uuid::parse_str(&id).unwrap());
 
+        let kind = match account_id {
+            Some(id) => CategoryKind::CreditPayment { account_id: id },
+            None => CategoryKind::Regular,
+        };
+
         Ok(Category {
             id: Uuid::parse_str(&id)?,
             title: title.to_string(),
             group_id: Uuid::parse_str(&group_id)?,
-            account_id,
+            kind,
         })
     }
 }
@@ -173,7 +187,7 @@ impl<'a> TryFrom<&Row<'a>> for CategoryGroup {
         let kind = if is_meta {
             GroupKind::CreditPayment
         } else {
-            GroupKind::Standard
+            GroupKind::Regular
         };
 
         Ok(CategoryGroup {
@@ -625,8 +639,8 @@ impl Service {
     /// Deletes a category from the database
     pub fn delete_category(&self, id: Uuid) -> crate::Result<()> {
         let category = self.get_category(id)?;
-        if category.account_id.is_some() {
-            return Err(Error::new("Meta categories cannot be deleted"));
+        if matches!(category.kind, CategoryKind::CreditPayment { .. }) {
+            return Err(Error::new("Credit payment categories cannot be deleted"));
         }
 
         let connection = self.connection();
@@ -722,7 +736,7 @@ impl Service {
     /// Calculates the total amount spent in the category in a specific month.
     pub fn total_spent(&self, category_id: Uuid, month: Date) -> crate::Result<Money> {
         let category = self.get_category(category_id)?;
-        if let Some(account_id) = category.account_id {
+        if let CategoryKind::CreditPayment { account_id } = category.kind {
             return self.credit_payments(account_id, month);
         }
 
@@ -1190,8 +1204,8 @@ impl Service {
         category_id: Uuid,
     ) -> crate::Result<Transaction> {
         let category = self.get_category(category_id)?;
-        if category.account_id.is_some() {
-            let error = Error::new("Cannot assign meta category to transaction");
+        if matches!(category.kind, CategoryKind::CreditPayment { .. }) {
+            let error = Error::new("Cannot assign credit payment category to transaction");
             return Err(error);
         }
 
@@ -1415,11 +1429,14 @@ impl Service {
         let mut available = total_assigned - total_spent;
 
         let category = self.get_category(category_id)?;
-        if let Some(account_id) = category.account_id {
+        if let CategoryKind::CreditPayment { account_id } = category.kind {
             let categories = self.fetch_categories()?;
             // TODO: how does this affect plain expenses without a category
             let transactions = self.fetch_transactions()?;
-            for c in categories.iter().filter(|c| c.account_id.is_none()) {
+            for c in categories
+                .iter()
+                .filter(|c| c.kind == CategoryKind::Regular)
+            {
                 let expenses: Money = transactions
                     .iter()
                     .filter(|t| t.sender_id == Some(account_id))
@@ -1438,7 +1455,7 @@ impl Service {
         let category = self.get_category(category_id)?;
         let transactions = self.fetch_transactions()?;
 
-        if let Some(account_id) = category.account_id {
+        if let CategoryKind::CreditPayment { account_id } = category.kind {
             let total_spent: Money = transactions
                 .iter()
                 .filter(|t| t.transaction_type() == TransactionType::Transfer)
@@ -1535,7 +1552,12 @@ impl Service {
         for account in iter {
             let exists = categories
                 .iter()
-                .find(|c| c.account_id.unwrap_or_default() == account.id)
+                .find(|c| {
+                    c.kind
+                        == CategoryKind::CreditPayment {
+                            account_id: account.id,
+                        }
+                })
                 .is_some();
             if exists {
                 continue;
@@ -1633,7 +1655,12 @@ mod test {
 
         let category = &categories[0];
         assert_eq!(category.group_id, credit_group.id);
-        assert_eq!(category.account_id.unwrap(), credit_account.id);
+        assert_eq!(
+            category.kind,
+            CategoryKind::CreditPayment {
+                account_id: credit_account.id
+            }
+        );
         Ok(())
     }
 
