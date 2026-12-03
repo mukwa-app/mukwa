@@ -12,14 +12,6 @@
           "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.4.2/Mukwa-aarch64-Setup.exe",
           "digest": "dea201112452f8260e0119137eb5de731b5d94ef27608350a1b25a084cd0ca3b"
         },
-        "macos_x86_64_dmg": {
-          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.4.2/Mukwa-x86_64.dmg",
-          "digest": "f11492a48e7b90db4cad739d9f24555012ffcacb238e265cfcc40f860688a6cd"
-        },
-        "macos_aarch64_dmg": {
-          "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.4.2/Mukwa-aarch64.dmg",
-          "digest": "39179beaa04252fd654f4f1bd7d6c2186615578d7b7dc5722201eb70238fdfd3"
-        },
         "linux_x86_64_appimage": {
           "download_url": "https://github.com/mukwa-app/mukwa/releases/download/v0.4.2/Mukwa-x86_64.AppImage",
           "digest": "f73dc148276bea023c111d97b3666890f00bd36f65bc2a2ba7584c33b220aafa"
