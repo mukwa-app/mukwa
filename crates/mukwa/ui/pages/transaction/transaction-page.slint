@@ -1104,14 +1104,35 @@ export component TransactionPage inherits VerticalLayout {
         padding: 12px;
 
         VerticalLayout {
-            spacing: 4px;
+            spacing: 8px;
 
-            Text {
-                text: active-account-id.is-empty
-                    ? @tr("All accounts")
-                    : AccountState.get-account(active-account-id).name;
-                color: Colors.textBody;
-                font-weight: FontWeight.semi-bold;
+            VerticalLayout {
+                spacing: 4px;
+
+                Text {
+                    text: active-account-id.is-empty
+                        ? @tr("All accounts")
+                        : AccountState.get-account(active-account-id).name;
+                    color: Colors.textBody;
+                    font-weight: FontWeight.semi-bold;
+                }
+
+                if !active-account-id.is-empty: HorizontalLayout {
+                    spacing: 4px;
+                    cross-axis-alignment: center;
+
+                    Icon {
+                        icon: AccountState.get-account(active-account-id).account-type == cash ? Icons.wallet : Icons.credit-card;
+                        stroke: Colors.textBody;
+                        size: FontSize.caption;
+                    }
+
+                    Text {
+                        text: AccountState.get-account(active-account-id).account-type == cash ? @tr("Cash") : @tr("Credit");
+                        color: Colors.textMuted;
+                        font-size: FontSize.caption;
+                    }
+                }
             }
 
             balance := Text {
