@@ -33,6 +33,10 @@ impl LocalStore {
         }
     }
 
+    pub(crate) fn from_rc(connection: Rc<Connection>) -> LocalStore {
+        LocalStore { connection }
+    }
+
     pub fn open(path: impl AsRef<Path>) -> Result<LocalStore, StoreError> {
         Ok(LocalStore::new(Connection::open(path)?))
     }

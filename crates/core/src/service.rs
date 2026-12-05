@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Wakunguma Kalimukwa
 
+use crate::store::LocalStore;
 use crate::{Error, Money, create_test_db};
 use jiff::ZonedDateTime;
 use jiff::civil::Date;
@@ -448,12 +449,15 @@ impl TransactionBuilder<Transfer> {
 #[derive(Clone)]
 pub struct Service {
     connection: Rc<Connection>,
+    store: LocalStore,
 }
 
 impl Service {
     pub fn new(connection: Connection) -> Service {
+        let connection = Rc::new(connection);
         Service {
-            connection: Rc::new(connection),
+            connection: connection.clone(),
+            store: LocalStore::from_rc(connection.clone()),
         }
     }
 
@@ -469,9 +473,10 @@ impl Service {
     }
 
     pub fn open(path: impl AsRef<Path>) -> crate::Result<Service> {
-        let connection = Connection::open(path)?;
+        let connection = Rc::new(Connection::open(path)?);
         let service = Service {
-            connection: Rc::new(connection),
+            connection: connection.clone(),
+            store: LocalStore::from_rc(connection),
         };
 
         Ok(service)
@@ -479,9 +484,10 @@ impl Service {
 
     /// Opens an in-memory service.
     pub fn open_in_memory() -> crate::Result<Service> {
-        let connection = create_test_db();
+        let connection = Rc::new(create_test_db());
         let service = Service {
-            connection: Rc::new(connection),
+            connection: connection.clone(),
+            store: LocalStore::from_rc(connection),
         };
 
         service.create_account("Test account", AccountType::Cash)?;
