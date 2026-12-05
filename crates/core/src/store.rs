@@ -71,14 +71,14 @@ impl Store for LocalStore {
         for row in rows {
             accounts.push(row?);
         }
-        Ok(vec![])
+        Ok(accounts)
     }
 }
 
 #[derive(Debug)]
 pub struct StoreError {
     kind: ErrorKind,
-    source: Option<Box<dyn Error + 'static>>,
+    source: Option<Box<dyn Error + Send + Sync + 'static>>,
 }
 
 impl StoreError {
@@ -86,7 +86,7 @@ impl StoreError {
         StoreError { kind, source: None }
     }
 
-    fn with_source(kind: ErrorKind, source: impl Error + 'static) -> StoreError {
+    fn with_source(kind: ErrorKind, source: impl Error + Send + Sync + 'static) -> StoreError {
         StoreError {
             kind,
             source: Some(Box::new(source)),
@@ -105,7 +105,13 @@ pub enum ErrorKind {
     ParseError,
 }
 
-impl std::error::Error for StoreError {}
+impl std::error::Error for StoreError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        self.source
+            .as_deref()
+            .map(|e| e as &(dyn std::error::Error + 'static))
+    }
+}
 
 impl From<rusqlite::Error> for StoreError {
     fn from(err: rusqlite::Error) -> Self {

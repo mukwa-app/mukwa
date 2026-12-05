@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Wakunguma Kalimukwa
 
-use crate::store::LocalStore;
+use crate::store::{LocalStore, Store};
 use crate::{Error, Money, create_test_db};
 use jiff::ZonedDateTime;
 use jiff::civil::Date;
@@ -497,16 +497,7 @@ impl Service {
 
     /// Fetches all accounts from the database.
     pub fn fetch_accounts(&self) -> crate::Result<Vec<Account>> {
-        let mut accounts = vec![];
-        let connection = self.connection();
-        let sql = "SELECT * FROM accounts";
-        let mut stmt = connection.prepare_cached(sql)?;
-        let rows = stmt.query_and_then([], |row| Account::try_from(row))?;
-
-        for row in rows {
-            accounts.push(row?);
-        }
-        Ok(accounts)
+        Ok(self.store.fetch_accounts()?)
     }
 
     /// Creates a new expense builder.
