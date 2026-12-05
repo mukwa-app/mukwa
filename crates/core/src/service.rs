@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Wakunguma Kalimukwa
 
+use crate::store::{LocalStore, Store};
 use crate::{Error, Money, create_test_db};
 use jiff::ZonedDateTime;
 use jiff::civil::Date;
@@ -448,12 +449,15 @@ impl TransactionBuilder<Transfer> {
 #[derive(Clone)]
 pub struct Service {
     connection: Rc<Connection>,
+    store: LocalStore,
 }
 
 impl Service {
     pub fn new(connection: Connection) -> Service {
+        let connection = Rc::new(connection);
         Service {
-            connection: Rc::new(connection),
+            connection: connection.clone(),
+            store: LocalStore::from_rc(connection.clone()),
         }
     }
 
@@ -469,9 +473,10 @@ impl Service {
     }
 
     pub fn open(path: impl AsRef<Path>) -> crate::Result<Service> {
-        let connection = Connection::open(path)?;
+        let connection = Rc::new(Connection::open(path)?);
         let service = Service {
-            connection: Rc::new(connection),
+            connection: connection.clone(),
+            store: LocalStore::from_rc(connection),
         };
 
         Ok(service)
@@ -479,9 +484,10 @@ impl Service {
 
     /// Opens an in-memory service.
     pub fn open_in_memory() -> crate::Result<Service> {
-        let connection = create_test_db();
+        let connection = Rc::new(create_test_db());
         let service = Service {
-            connection: Rc::new(connection),
+            connection: connection.clone(),
+            store: LocalStore::from_rc(connection),
         };
 
         service.create_account("Test account", AccountType::Cash)?;
@@ -491,16 +497,7 @@ impl Service {
 
     /// Fetches all accounts from the database.
     pub fn fetch_accounts(&self) -> crate::Result<Vec<Account>> {
-        let mut accounts = vec![];
-        let connection = self.connection();
-        let sql = "SELECT * FROM accounts";
-        let mut stmt = connection.prepare_cached(sql)?;
-        let rows = stmt.query_and_then([], |row| Account::try_from(row))?;
-
-        for row in rows {
-            accounts.push(row?);
-        }
-        Ok(accounts)
+        Ok(self.store.fetch_accounts()?)
     }
 
     /// Creates a new expense builder.
@@ -708,16 +705,7 @@ impl Service {
 
     /// Fetches all transactions from the database.
     pub fn fetch_transactions(&self) -> crate::Result<Vec<Transaction>> {
-        let mut transactions = vec![];
-        let connection = self.connection();
-        let sql = "SELECT * FROM transactions";
-        let mut stmt = connection.prepare_cached(sql)?;
-        let rows = stmt.query_and_then([], |row| Transaction::try_from(row))?;
-
-        for row in rows {
-            transactions.push(row?);
-        }
-        Ok(transactions)
+        Ok(self.store.fetch_transactions()?)
     }
 
     fn credit_payments(&self, account_id: Uuid, month: Date) -> crate::Result<Money> {
