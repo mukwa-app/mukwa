@@ -8,15 +8,23 @@ use std::{
     rc::Rc,
 };
 
+use jiff::civil::Date;
 use rusqlite::Connection;
 use uuid::Uuid;
 
-use crate::service::{Account, AccountType};
+use crate::{
+    Money,
+    service::{Account, AccountType, Transaction, TransactionKind},
+};
 
 type StoreResult<T> = Result<T, StoreError>;
 
+/// Defines the interface for storing user data.
 pub trait Store {
+    /// Fetches all the accounts.
     fn fetch_accounts(&self) -> StoreResult<Vec<Account>>;
+    /// Fetches all the transactions.
+    fn fetch_transactions(&self) -> StoreResult<Vec<Transaction>>;
 }
 
 /// A [`Store`] that stores all data locally in a SQLite database.
@@ -73,6 +81,77 @@ impl Store for LocalStore {
         }
         Ok(accounts)
     }
+
+    fn fetch_transactions(&self) -> StoreResult<Vec<Transaction>> {
+        let mut transactions = vec![];
+        let mut stmt = self
+            .connection
+            .prepare_cached("select * from transactions")?;
+        let rows = stmt.query_and_then([], |row| {
+            let id: String = row.get("id")?;
+            let sender_id: Option<String> = row.get("sender_id")?;
+            let receiver_id: Option<String> = row.get("receiver_id")?;
+            let category_id: Option<String> = row.get("category_id")?;
+            let note: Option<String> = row.get("note")?;
+            let transaction_date: String = row.get("transaction_date")?;
+            let amount: i64 = row.get("amount")?;
+            let kind: TransactionKind = row
+                .get::<_, i64>("kind")?
+                .try_into()
+                .map_err(|_| StoreError::parse_error())?;
+
+            let category_id = match category_id {
+                Some(id) => {
+                    let id = Uuid::parse_str(&id)
+                        .map_err(|err| StoreError::with_source(ErrorKind::ParseError, err))?;
+                    Some(id)
+                }
+                None => None,
+            };
+
+            let sender_id = match sender_id {
+                Some(id) => {
+                    let id = Uuid::parse_str(&id)
+                        .map_err(|err| StoreError::with_source(ErrorKind::ParseError, err))?;
+                    Some(id)
+                }
+                None => None,
+            };
+
+            let receiver_id = match receiver_id {
+                Some(id) => {
+                    let id = Uuid::parse_str(&id)
+                        .map_err(|err| StoreError::with_source(ErrorKind::ParseError, err))?;
+                    Some(id)
+                }
+                None => None,
+            };
+
+            let audited = row.get::<_, bool>("is_audited")?;
+            let id = Uuid::parse_str(&id)
+                .map_err(|err| StoreError::with_source(ErrorKind::ParseError, err))?;
+            let date = Date::strptime("%Y-%m-%d", transaction_date)
+                .map_err(|err| StoreError::with_source(ErrorKind::ParseError, err))?;
+
+            let transaction = Transaction {
+                id,
+                amount: Money::from_scaled(amount),
+                date,
+                note,
+                sender_id,
+                receiver_id,
+                category_id,
+                kind,
+                audited,
+            };
+            Ok::<_, StoreError>(transaction)
+        })?;
+
+        for row in rows {
+            transactions.push(row?);
+        }
+        Ok(transactions)
+    }
 }
 
 #[derive(Debug)]
@@ -84,6 +163,10 @@ pub struct StoreError {
 impl StoreError {
     fn new(kind: ErrorKind) -> StoreError {
         StoreError { kind, source: None }
+    }
+
+    fn parse_error() -> StoreError {
+        Self::new(ErrorKind::ParseError)
     }
 
     fn with_source(kind: ErrorKind, source: impl Error + Send + Sync + 'static) -> StoreError {

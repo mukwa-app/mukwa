@@ -705,16 +705,7 @@ impl Service {
 
     /// Fetches all transactions from the database.
     pub fn fetch_transactions(&self) -> crate::Result<Vec<Transaction>> {
-        let mut transactions = vec![];
-        let connection = self.connection();
-        let sql = "SELECT * FROM transactions";
-        let mut stmt = connection.prepare_cached(sql)?;
-        let rows = stmt.query_and_then([], |row| Transaction::try_from(row))?;
-
-        for row in rows {
-            transactions.push(row?);
-        }
-        Ok(transactions)
+        Ok(self.store.fetch_transactions()?)
     }
 
     fn credit_payments(&self, account_id: Uuid, month: Date) -> crate::Result<Money> {
