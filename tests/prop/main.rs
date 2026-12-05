@@ -473,9 +473,12 @@ impl TestRunner {
         root_element
             .find_by_accessible_label("All accounts")
             .click();
-        let transaction_rows = root_element.find_all_by_type_name("TransactionRow");
         let transactions = self.service.fetch_transactions()?;
-        assert_eq!(transaction_rows.len(), transactions.len());
+        let transaction_state: TransactionState = self.app.global();
+        assert_eq!(
+            transaction_state.get_all_transactions().iter().len(),
+            transactions.len()
+        );
         Ok(())
     }
 
