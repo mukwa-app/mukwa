@@ -110,9 +110,12 @@ impl CategoryController {
 
         category_state.on_left_to_assign({
             let service = service.clone();
-            move || {
+            move |date| {
+                let date = Date::try_from(date)
+                    .inspect_err(|err| warn!("Error calculating left to assign: {err}"))
+                    .unwrap_or_default();
                 service
-                    .left_to_assign()
+                    .left_to_assign(date)
                     .inspect_err(|err| warn!("Error calculating left to assign: {err}"))
                     .unwrap_or_default()
                     .to_shared_string()

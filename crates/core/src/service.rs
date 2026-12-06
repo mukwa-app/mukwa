@@ -1399,7 +1399,7 @@ impl Service {
     ///
     /// Calculated by subtracting the total amount assigned to all budgets from the total
     /// income into cash accounts.
-    pub fn left_to_assign(&self) -> crate::Result<Money> {
+    pub fn left_to_assign(&self, date: Date) -> crate::Result<Money> {
         let cash_accounts: HashMap<Uuid, Account> = self
             .fetch_accounts()?
             .into_iter()
@@ -1415,6 +1415,10 @@ impl Service {
                 continue;
             }
 
+            if (transaction.date.year(), transaction.date.month()) > (date.year(), date.month()) {
+                continue;
+            }
+
             // Add money deposited into cash accounts
             if transaction.transaction_type() == TransactionType::Income
                 && let Some(account_id) = transaction.receiver_id
@@ -1427,6 +1431,7 @@ impl Service {
         let total_assigned: Money = self
             .fetch_budgets()?
             .iter()
+            .filter(|b| (b.year, b.month) <= (date.year() as i64, date.month() as i64))
             .map(|budget| budget.amount)
             .sum();
 
