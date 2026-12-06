@@ -4857,6 +4857,7 @@ dependencies = [
  "clap",
  "fastrand",
  "i-slint-backend-testing",
+ "jiff",
  "mukwa",
  "mukwa-core",
  "slint",
