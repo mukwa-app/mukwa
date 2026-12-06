@@ -7,15 +7,12 @@ use jiff::ZonedDateTime;
 use jiff::civil::Date;
 use mukwa_core::error::ErrorExt;
 use mukwa_core::plot::{BarChart, PieChart};
-use mukwa_core::service::{
-    Category, CategoryKind, Service, Transaction, TransactionKind, TransactionType,
-};
+use mukwa_core::service::{Category, CategoryKind, Service, TransactionKind, TransactionType};
 use mukwa_core::{DateExt, Money, YearMonth};
 use slint::{
     Color, ComponentHandle, Global, Model, ModelRc, SharedString, ToSharedString, VecModel,
 };
 use std::collections::{HashMap, HashSet};
-use std::ops::AddAssign;
 use std::rc::Rc;
 use tracing::warn;
 use uuid::Uuid;
@@ -39,7 +36,7 @@ impl AnalyticsController {
         };
 
         analytics.on_draw_bar_chart({
-            let controller = controller.clone();
+            let mut controller = controller.clone();
             move |width, height, date| {
                 controller
                     .draw_bar_chart(width, height, date)
@@ -126,34 +123,29 @@ impl AnalyticsController {
     }
 
     fn draw_bar_chart(
-        &self,
+        &mut self,
         width: f32,
         height: f32,
         date: ui::Date,
     ) -> anyhow::Result<ModelRc<ui::BarChartSegment>> {
-        let date = Date::try_from(date);
-        // TODO:
-        // - group by year
-        // - include credit expenses in debts and negative cash account balances
-        // - include positive credit balances in assets?
+        let date = Date::try_from(date)?;
         let analytics = &self.analytics_state;
+        let (assets, debts) = aggregate_net_worth(&mut self.service, date.year())?;
+        dbg!(debts.len());
+        dbg!(assets.len());
+        debug_assert!(assets.len() == debts.len());
+
         let transactions = self.service.fetch_transactions()?;
         let date = ZonedDateTime::now().date().year_month();
-        let mut net_worth: HashMap<YearMonth, Money> = HashMap::new();
-        for transaction in transactions {
-            if transaction.date.year() != date.year() {
-                continue;
-            }
 
-            net_worth
-                .entry(transaction.date.year_month())
-                .or_default()
-                .add_assign(transaction.amount);
+        let mut series = vec![];
+        for (asset, debt) in assets.values().zip(debts.values()) {
+            series.push(debt.inner() as f32);
+            series.push(asset.inner() as f32);
         }
-        dbg!(&net_worth);
 
-        let dates: Vec<_> = net_worth.keys().collect();
-        let series: Vec<f32> = net_worth.values().map(|a| a.inner() as f32).collect();
+        // TODO: create GroupedBarChart
+        let dates: Vec<_> = assets.keys().collect();
         let chart = BarChart::new(width, height, series);
         let segments: VecModel<ui::BarChartSegment> = chart
             .segments()
@@ -165,7 +157,7 @@ impl AnalyticsController {
                 x: s.x,
                 y: s.y,
                 fill: Color::from_rgb_u8(0, 0, 0),
-                date: (*dates[index]).into(),
+                date: (*dates[index % assets.len()]).into(),
             })
             .collect();
         // dbg!(&chart.segments());
@@ -367,6 +359,48 @@ impl AnalyticsController {
     }
 }
 
+/// Returns the total assets and debts per month for a given year.
+fn aggregate_net_worth(
+    service: &mut Service,
+    year: i16,
+) -> anyhow::Result<(HashMap<YearMonth, Money>, HashMap<YearMonth, Money>)> {
+    assert!(year >= -9999 && year <= 9999);
+    // TODO:
+    // - group by year
+    // - include credit expenses in debts and negative cash account balances
+    // - include positive credit balances in assets?
+    // - split into functions
+    // - test that the whole month is included
+    // - start at the first transaction date and stop at the last date
+
+    let accounts = service.fetch_accounts()?;
+
+    let mut assets: HashMap<YearMonth, Money> = HashMap::new();
+    let mut debts: HashMap<YearMonth, Money> = HashMap::new();
+
+    for month in 1..=12 {
+        let date = jiff::civil::date(year, month, 1).last_of_month();
+        for account in &accounts {
+            let balance = service.account_balance(account.id, date)?;
+            // TODO: what about positive balances on credit accounts
+            if balance > Money::ZERO {
+                assets.insert(
+                    date.year_month(),
+                    assets.get(&date.year_month()).copied().unwrap_or_default(),
+                );
+            } else {
+                debts.insert(
+                    date.year_month(),
+                    assets.get(&date.year_month()).copied().unwrap_or_default(),
+                );
+            }
+        }
+    }
+    dbg!(&assets);
+    dbg!(&debts);
+    anyhow::Ok((assets, debts))
+}
+
 #[cfg(test)]
 mod test {
     use super::*;
@@ -445,7 +479,6 @@ mod test {
         let segments = controller
             .analytics_state
             .invoke_draw_bar_chart(500.0, 500.0, today.into());
-        // TODO: test that segments are ordered by month
         let segments: Vec<_> = segments.iter().collect();
         let mut date = YearMonth::try_from(segments[0].date.clone()).unwrap();
         let mut iter = segments.iter();
