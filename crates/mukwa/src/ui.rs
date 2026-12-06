@@ -7,6 +7,24 @@ use slint::{SharedString, ToSharedString};
 
 slint::include_modules!();
 
+impl From<jiff::civil::Date> for YearMonth {
+    fn from(value: jiff::civil::Date) -> Self {
+        Self {
+            year: value.year() as i32,
+            month: value.month() as i32,
+        }
+    }
+}
+
+impl From<mukwa_core::YearMonth> for YearMonth {
+    fn from(value: mukwa_core::YearMonth) -> Self {
+        Self {
+            year: value.year() as i32,
+            month: value.month() as i32,
+        }
+    }
+}
+
 impl From<jiff::civil::Date> for Date {
     fn from(value: jiff::civil::Date) -> Self {
         Date {
@@ -21,6 +39,13 @@ impl TryFrom<Date> for jiff::civil::Date {
     type Error = jiff::Error;
     fn try_from(value: Date) -> Result<Self, Self::Error> {
         jiff::civil::Date::new(value.year as i16, value.month as i8, value.day as i8)
+    }
+}
+
+impl TryFrom<YearMonth> for mukwa_core::YearMonth {
+    type Error = jiff::Error;
+    fn try_from(value: YearMonth) -> Result<Self, Self::Error> {
+        mukwa_core::YearMonth::new(value.year as i16, value.month as i8)
     }
 }
 

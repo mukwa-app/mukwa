@@ -26,7 +26,18 @@ export struct Account {
     balance: string,
 }
 
-export struct Category { id: string, title: string, group-id: string, account-id: string, kind: CategoryKind }
+export struct YearMonth {
+    year: int,
+    month: int,
+}
+
+export struct Category {
+    id: string,
+    title: string,
+    group-id: string,
+    account-id: string,
+    kind: CategoryKind,
+}
 
 export struct CategoryGroup {
     id: string,

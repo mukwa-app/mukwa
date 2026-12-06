@@ -138,27 +138,37 @@ impl AnalyticsController {
         // - include positive credit balances in assets?
         let analytics = &self.analytics_state;
         let transactions = self.service.fetch_transactions()?;
+        let date = ZonedDateTime::now().date().year_month();
         let mut net_worth: HashMap<YearMonth, Money> = HashMap::new();
         for transaction in transactions {
+            if transaction.date.year() != date.year() {
+                continue;
+            }
+
             net_worth
                 .entry(transaction.date.year_month())
                 .or_default()
                 .add_assign(transaction.amount);
         }
+        dbg!(&net_worth);
+
+        let dates: Vec<_> = net_worth.keys().collect();
         let series: Vec<f32> = net_worth.values().map(|a| a.inner() as f32).collect();
         let chart = BarChart::new(width, height, series);
         let segments: VecModel<ui::BarChartSegment> = chart
             .segments()
             .iter()
-            .map(|s| ui::BarChartSegment {
+            .enumerate()
+            .map(|(index, s)| ui::BarChartSegment {
                 height: s.height,
                 width: s.width,
                 x: s.x,
                 y: s.y,
                 fill: Color::from_rgb_u8(0, 0, 0),
+                date: (*dates[index]).into(),
             })
             .collect();
-        dbg!(&chart.segments());
+        // dbg!(&chart.segments());
         anyhow::Ok(ModelRc::new(segments))
     }
 
@@ -409,6 +419,44 @@ mod test {
         assert!(!categories.contains(&SharedString::from("C2")));
         assert!(categories.contains(&SharedString::from("C3")));
         Ok(())
+    }
+
+    #[test]
+    fn bar_chart_is_sorted() -> anyhow::Result<()> {
+        let (app, service) = setup()?;
+        // TODO: prop test?
+        let today = ZonedDateTime::now().date();
+        service
+            .create_expense()
+            .date(today)
+            .amount(Money::new(20))
+            .submit()?;
+        service
+            .create_expense()
+            .date(today)
+            .amount(Money::new(50))
+            .submit()?;
+        service
+            .create_expense()
+            .date(today + 1.month())
+            .amount(Money::new(20))
+            .submit()?;
+        let controller = AnalyticsController::bind(&app, &service);
+        let segments = controller
+            .analytics_state
+            .invoke_draw_bar_chart(500.0, 500.0, today.into());
+        // TODO: test that segments are ordered by month
+        let segments: Vec<_> = segments.iter().collect();
+        let mut date = YearMonth::try_from(segments[0].date.clone()).unwrap();
+        let mut iter = segments.iter();
+        // Skip the first element
+        iter.next();
+        for segment in iter {
+            let segment_date = YearMonth::try_from(segment.date.clone()).unwrap();
+            assert!(segment_date > date);
+            date = segment_date;
+        }
+        anyhow::Ok(())
     }
 
     #[test]

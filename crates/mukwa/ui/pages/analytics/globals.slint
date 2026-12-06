@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Wakunguma Kalimukwa
 
 import { Date } from "../../widgets/calendar.slint";
-import { Api } from "../../globals.slint";
+import { Api, YearMonth } from "../../globals.slint";
 
 export struct BarChartSegment {
     fill: color,
@@ -10,6 +10,7 @@ export struct BarChartSegment {
     y: length,
     width: length,
     height: length,
+    date: YearMonth,
 }
 
 export struct PieChartSlice {
