@@ -1399,11 +1399,39 @@ impl Service {
     ///
     /// Calculated by subtracting the total amount assigned to all budgets from the total
     /// income into cash accounts.
-    pub fn left_to_assign(&self) -> crate::Result<Money> {
-        let total_assignable = self.total_assignable()?;
+    pub fn left_to_assign(&self, date: Date) -> crate::Result<Money> {
+        let cash_accounts: HashMap<Uuid, Account> = self
+            .fetch_accounts()?
+            .into_iter()
+            .filter(|account| account.account_type == AccountType::Cash)
+            .map(|account| (account.id, account))
+            .collect();
+
+        let mut total_assignable = Money::ZERO;
+        let transactions = self.fetch_transactions()?;
+
+        for transaction in transactions {
+            if transaction.kind == TransactionKind::Correction {
+                continue;
+            }
+
+            if (transaction.date.year(), transaction.date.month()) > (date.year(), date.month()) {
+                continue;
+            }
+
+            // Add money deposited into cash accounts
+            if transaction.transaction_type() == TransactionType::Income
+                && let Some(account_id) = transaction.receiver_id
+                && cash_accounts.contains_key(&account_id)
+            {
+                total_assignable += transaction.amount;
+            }
+        }
+
         let total_assigned: Money = self
             .fetch_budgets()?
             .iter()
+            .filter(|b| (b.year, b.month) <= (date.year() as i64, date.month() as i64))
             .map(|budget| budget.amount)
             .sum();
 
@@ -1489,35 +1517,6 @@ impl Service {
         Ok(available)
     }
 
-    /// Returns the total amount of money deposited into cash accounts.
-    fn total_assignable(&self) -> crate::Result<Money> {
-        let cash_accounts: HashMap<Uuid, Account> = self
-            .fetch_accounts()?
-            .into_iter()
-            .filter(|account| account.account_type == AccountType::Cash)
-            .map(|account| (account.id, account))
-            .collect();
-
-        let mut total_cash = Money::ZERO;
-        let transactions = self.fetch_transactions()?;
-
-        for transaction in transactions {
-            if transaction.kind == TransactionKind::Correction {
-                continue;
-            }
-
-            // Add money deposited into cash accounts
-            if transaction.transaction_type() == TransactionType::Income
-                && let Some(account_id) = transaction.receiver_id
-                && cash_accounts.contains_key(&account_id)
-            {
-                total_cash += transaction.amount;
-            }
-        }
-
-        Ok(total_cash)
-    }
-
     /// Creates any missing credit account categories.
     pub fn check_credit_account_categories(&self) -> crate::Result<()> {
         let groups = self.fetch_category_groups()?;
@@ -1569,65 +1568,6 @@ impl Service {
 mod test {
     use super::*;
     use jiff::civil::date;
-
-    #[test]
-    fn total_assignable() -> crate::Result<()> {
-        let service = Service::open_in_memory()?;
-        let account = service.create_account("", AccountType::Cash)?;
-
-        service
-            .create_income()
-            .amount(Money::new(25))
-            .account(account.id)
-            .submit()?;
-
-        service
-            .create_income()
-            .amount(Money::new(75))
-            .account(account.id)
-            .submit()?;
-
-        service
-            .create_expense()
-            .amount(Money::new(205))
-            .account(account.id)
-            .submit()?;
-
-        let total_assignable = service.total_assignable()?;
-        assert_eq!(total_assignable, Money::new(100));
-
-        Ok(())
-    }
-
-    #[test]
-    fn total_assignable_excludes_transfers() -> crate::Result<()> {
-        let service = Service::open_in_memory()?;
-        let account = service.create_account("", AccountType::Cash)?;
-        let account2 = service.create_account("", AccountType::Cash)?;
-
-        service
-            .create_income()
-            .amount(Money::new(25))
-            .account(account.id)
-            .submit()?;
-
-        service
-            .create_income()
-            .amount(Money::new(5))
-            .account(account.id)
-            .submit()?;
-
-        service
-            .create_transfer()
-            .amount(Money::new(75))
-            .accounts(account.id, account2.id)
-            .submit()?;
-
-        let total_assignable = service.total_assignable()?;
-        assert_eq!(total_assignable, Money::new(30));
-
-        Ok(())
-    }
 
     #[test]
     fn create_missing_credit_categories() -> crate::Result<()> {

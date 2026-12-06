@@ -8,6 +8,7 @@ use fastrand::Rng;
 use i_slint_backend_testing::{
     AccessibleRole, ElementHandle, ElementRoot, send_key_combo, send_keyboard_string_sequence,
 };
+use jiff::ZonedDateTime;
 use mukwa::ui::{self, CategoryState, MainWindow, TransactionState};
 use mukwa::ui::{AccountState, Settings};
 use mukwa::{SettingsStore, controllers, testing::*};
@@ -458,7 +459,7 @@ impl TestRunner {
         let settings: Settings = self.app.global();
         let currency = Currency::from_str(&settings.get_currency_code())?;
         let formatter = CurrencyFormatter::with_currency(currency);
-        let left_to_assign = self.service.left_to_assign()?;
+        let left_to_assign = self.service.left_to_assign(ZonedDateTime::now().date())?;
         let root_element = self.app.root_element();
         root_element.find_by_accessible_label("Spending").click();
         assert_eq!(

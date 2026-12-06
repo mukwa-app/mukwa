@@ -57,7 +57,7 @@ component CategoryItem inherits VerticalLayout {
             clicked => {
                 CategoryState.delete-category(category.id);
                 parent.close();
-                SpendingPageState.left-to-budget = CategoryState.left-to-assign();
+                SpendingPageState.left-to-budget = CategoryState.left-to-assign(current-date);
             }
         }
     }
@@ -144,7 +144,7 @@ component CategoryItem inherits VerticalLayout {
                 input-type: decimal;
                 accepted(value) => {
                     CategoryState.edit-budget(budget.id, value);
-                    SpendingPageState.left-to-budget = CategoryState.left-to-assign();
+                    SpendingPageState.left-to-budget = CategoryState.left-to-assign(current-date);
                 }
             }
 
@@ -194,7 +194,7 @@ component CategoryGroupItem {
             clicked => {
                 CategoryState.delete-category-group(category-group.id);
                 parent.close();
-                SpendingPageState.left-to-budget = CategoryState.left-to-assign();
+                SpendingPageState.left-to-budget = CategoryState.left-to-assign(current-date);
             }
         }
     }
@@ -369,7 +369,7 @@ component SpendingPageBody inherits VerticalLayout {
     spacing: 12px;
 
     init => {
-        SpendingPageState.left-to-budget = CategoryState.left-to-assign();
+        SpendingPageState.left-to-budget = CategoryState.left-to-assign(current-date);
     }
 
     HorizontalLayout {
@@ -556,7 +556,7 @@ component SpendingPageBody inherits VerticalLayout {
 export component SpendingPage inherits HorizontalLayout {
     property <string> selected-category-id;
 
-    SpendingPageBody {
+    body := SpendingPageBody {
         category-selected(id) => {
             selected-category-id = id;
         }
@@ -574,7 +574,7 @@ export component SpendingPage inherits HorizontalLayout {
             selected-category-id = "";
         }
         assigned => {
-            SpendingPageState.left-to-budget = CategoryState.left-to-assign();
+            SpendingPageState.left-to-budget = CategoryState.left-to-assign(CategoryState.current-month);
         }
     }
 }

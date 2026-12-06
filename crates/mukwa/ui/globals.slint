@@ -156,7 +156,7 @@ export global CategoryState {
     pure callback categories-in-group(id: string) -> [Category];
     pure callback total-spent(budget-id: string) -> string;
     pure callback left-to-spend(id: string, Date) -> string;
-    pure callback left-to-assign() -> string;
+    pure callback left-to-assign(Date) -> string;
     pure callback total-spent-in-group(id: string, date: Date) -> string;
     pure callback total-spent-in-category(id: string, date: Date) -> string;
     pure callback total-assigned(id: string, date: Date) -> string;

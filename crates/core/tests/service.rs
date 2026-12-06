@@ -43,7 +43,7 @@ fn left_to_assign() -> Result<()> {
     service.update_budget(b1.id, Money::new(100))?;
     service.update_budget(b2.id, Money::new(300))?;
 
-    let left_to_assign = service.left_to_assign()?;
+    let left_to_assign = service.left_to_assign(ZonedDateTime::now().date())?;
     assert_eq!(left_to_assign, Money::new(100));
     Ok(())
 }
@@ -67,8 +67,51 @@ fn exclude_correction_transaction_from_left_to_assign() -> Result<()> {
         .kind(TransactionKind::Correction)
         .submit()?;
 
-    let left_to_assign = service.left_to_assign()?;
+    let left_to_assign = service.left_to_assign(ZonedDateTime::now().date())?;
     assert_eq!(left_to_assign, Money::new(500));
+    Ok(())
+}
+
+#[test]
+fn left_to_assign_excludes_future_transactions() -> Result<()> {
+    let connection = create_test_db();
+    let service = Service::new(connection);
+    let cash_account = service.create_account("Cash account", AccountType::Cash)?;
+    let group = service.create_category_group("")?;
+    let category = service.create_category("", group.id)?;
+
+    let today = ZonedDateTime::now().date();
+
+    service
+        .create_income()
+        .amount(Money::new(500))
+        .date(today + 1.month())
+        .account(cash_account.id)
+        .submit()?;
+
+    service
+        .create_income()
+        .amount(Money::new(100))
+        .date(today)
+        .account(cash_account.id)
+        .submit()?;
+
+    let left_to_assign = service.left_to_assign(today)?;
+    assert_eq!(left_to_assign, Money::new(100));
+
+    service.create_budget(CreateBudgetOpts {
+        category_id: category.id,
+        month: Some(today),
+        amount: Some(Money::new(80)),
+    })?;
+    service.create_budget(CreateBudgetOpts {
+        category_id: category.id,
+        month: Some(today + 1.month()),
+        amount: Some(Money::new(50)),
+    })?;
+
+    let left_to_assign = service.left_to_assign(today)?;
+    assert_eq!(left_to_assign, Money::new(20));
     Ok(())
 }
 
@@ -85,7 +128,7 @@ fn left_to_assign_excludes_transfers_to_credit_accounts() -> Result<()> {
         .account(cash_account.id)
         .submit()?;
 
-    let left_to_assign = service.left_to_assign()?;
+    let left_to_assign = service.left_to_assign(ZonedDateTime::now().date())?;
     assert_eq!(left_to_assign, Money::new(500));
 
     service
@@ -93,7 +136,7 @@ fn left_to_assign_excludes_transfers_to_credit_accounts() -> Result<()> {
         .accounts(cash_account.id, credit_account.id)
         .amount(Money::new(100))
         .submit()?;
-    let left_to_assign = service.left_to_assign()?;
+    let left_to_assign = service.left_to_assign(ZonedDateTime::now().date())?;
     assert_eq!(left_to_assign, Money::new(500));
     Ok(())
 }
@@ -111,7 +154,7 @@ fn left_to_assign_excludes_transfers_to_cash_accounts() -> Result<()> {
         .account(cash_account.id)
         .submit()?;
 
-    let left_to_assign = service.left_to_assign()?;
+    let left_to_assign = service.left_to_assign(ZonedDateTime::now().date())?;
     assert_eq!(left_to_assign, Money::new(500));
 
     service
@@ -119,7 +162,7 @@ fn left_to_assign_excludes_transfers_to_cash_accounts() -> Result<()> {
         .accounts(cash_account.id, savings_account.id)
         .amount(Money::new(100))
         .submit()?;
-    let left_to_assign = service.left_to_assign()?;
+    let left_to_assign = service.left_to_assign(ZonedDateTime::now().date())?;
     assert_eq!(left_to_assign, Money::new(500));
     Ok(())
 }

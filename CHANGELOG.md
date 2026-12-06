@@ -1,3 +1,7 @@
+## (unreleased)
+
+- Ready to budget now only includes transactions upto the current month. 
+
 ## 0.4.2 - 2026-12-02
 
 - Category combo boxes display the amount of money left to spend.

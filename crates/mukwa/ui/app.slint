@@ -162,7 +162,7 @@ component CreateAccountDialog inherits PopupWindow {
             ? AccountState.create-account(name.text,cash,balance.text)
             : AccountState.create-account(name.text,credit,balance.text);
         CategoryState.load-state();
-        SpendingPageState.left-to-budget = CategoryState.left-to-assign();
+        SpendingPageState.left-to-budget = CategoryState.left-to-assign(CategoryState.current-month);
         TransactionState.load-transactions();
         self.close();
     }
