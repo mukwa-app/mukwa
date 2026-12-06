@@ -19,8 +19,6 @@ pub struct BarChart {
     width: f32,
     height: f32,
     series: Vec<f32>,
-    /// The space between segments.
-    spacing: f32,
 }
 
 impl BarChart {
@@ -28,7 +26,7 @@ impl BarChart {
     ///
     /// ## Panics
     /// Panics if `width < 0` or `height < 0`.
-    pub fn new(width: f32, height: f32, series: Vec<f32>) -> BarChart {
+    pub const fn new(width: f32, height: f32, series: Vec<f32>) -> BarChart {
         assert!(width >= 0.0);
         assert!(height >= 0.0);
 
@@ -38,18 +36,23 @@ impl BarChart {
             width,
             height,
             series,
-            spacing: 50.0,
         }
     }
 
     pub fn segments(&self) -> Vec<BarChartSegment> {
-        assert!(self.spacing >= 0.0);
         if self.series.is_empty() {
             return Vec::new();
         }
 
+        if self.width == 0.0 || self.height == 0.0 {
+            return Vec::new();
+        }
+
         let len = self.series.len();
-        let bar_width = (self.width / len as f32) - (self.spacing * (len - 1) as f32);
+        // Split into n slots and give 90% to the bar and 10% to the spacing
+        let slot_width = self.width / len as f32;
+        let bar_width = slot_width * 0.8;
+        let spacing = slot_width * 0.2;
 
         let max = self
             .series
@@ -66,7 +69,6 @@ impl BarChart {
 
         let mut segments = vec![];
         let mut x_offset = self.x;
-        let spacing = 10.0;
         let baseline = self.y + 50.0;
         let top = baseline + 50.0;
 
@@ -158,17 +160,32 @@ mod test {
     }
 
     #[property_test]
+    fn prop_width_is_never_negative(
+        series: Vec<f32>,
+        #[strategy = 0f32..10000f32] x: f32,
+        #[strategy = 0f32..10000f32] y: f32,
+        #[strategy = 0f32..10000f32] width: f32,
+        #[strategy = 0f32..10000f32] height: f32,
+    ) {
+        let mut chart = BarChart::new(width, height, series);
+        chart.x = x;
+        chart.y = y;
+        for segment in chart.segments() {
+            dbg!(&segment);
+            assert!(segment.width >= 0.0);
+        }
+    }
+
+    #[property_test]
     fn prop_segments_width_fits_in_chart(
         series: Vec<f32>,
         #[strategy = 0f32..10000f32] width: f32,
         #[strategy = 0f32..10000f32] height: f32,
     ) {
         let chart = BarChart::new(width, height, series);
-        let segments = chart.segments();
-        let space_between = (segments.len() - 1) as f32 * chart.spacing;
         let total_width: f32 = chart.segments().iter().map(|s| s.width).sum();
 
-        assert!(total_width + space_between <= chart.width);
+        assert!(total_width <= chart.width);
     }
 
     #[test]
@@ -178,9 +195,11 @@ mod test {
     }
 
     #[test]
-    fn test_bar_chart() {
-        let series = vec![24.24, 50.0];
-        let chart = BarChart::new(500.0, 500.0, series);
-        dbg!(chart.segments());
+    fn zero_width_bar_chart_returns_empty_segments() {
+        assert!(
+            BarChart::new(0.0, 0.0, vec![50.0, 20.0])
+                .segments()
+                .is_empty()
+        );
     }
 }
