@@ -8,9 +8,11 @@ export global Settings {
     callback set-currency-code(string);
     callback set-font-family(string);
     callback set-color-scheme(ColorScheme);
+    callback set-date-format(string);
     in-out property <string> currency-code;
     in-out property <string> font-family;
     in-out property <ColorScheme> color-scheme;
+    in-out property <string> date-format;
 }
 
 component Setting inherits HorizontalLayout {
@@ -59,6 +61,29 @@ component GeneralSettings inherits VerticalLayout {
             current-value: Settings.currency-code;
             changed(value) => {
                 Settings.set-currency-code(value);
+            }
+        }
+    }
+
+    Setting {
+        text: @tr("Date format");
+        helper-text: @tr("Controls how dates are formatted. Choose 'System' to follow your system date format setting.");
+
+        ComboBox {
+            current-value: Settings.date-format;
+            options: [
+                { value: "System", text: "System" },
+                { value: "%d/%m/%Y", text: "30/06/1960" },
+                { value: "%d/%m/%y", text: "30/06/60" },
+                { value: "%m/%d/%Y", text: "06/30/1960" },
+                { value: "%m/%d/%y", text: "06/30/60" },
+                { value: "%d-%m-%Y", text: "30-06-1960" },
+                { value: "%Y-%m-%d", text: "1960-06-30" },
+                { value: "%d.%m.%Y", text: "30.06.1960" },
+                { value: "%Y.%d.%m.", text: "1960.06.30" },
+            ];
+            changed(value) => {
+                Settings.set-date-format(value);
             }
         }
     }

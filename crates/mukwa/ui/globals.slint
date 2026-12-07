@@ -190,7 +190,7 @@ export global AccountState {
 export global State {
     // Date and money formatting
     pure callback format-dateym(Date) -> string;
-    pure callback format-date(string) -> string;
+    pure callback format-date(date: string, format: string) -> string;
     pure callback format-money(value: string, currency-code: string) -> string;
 
     // All the supported currencies

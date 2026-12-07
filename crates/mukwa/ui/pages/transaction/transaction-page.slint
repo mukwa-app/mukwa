@@ -102,7 +102,7 @@ component DateCell inherits TableCell {
         }
 
         Text {
-            text: State.format-date(transaction.date);
+            text: State.format-date(transaction.date,Settings.date-format);
             color: Colors.textBody;
         }
     }

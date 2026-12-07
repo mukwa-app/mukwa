@@ -318,7 +318,10 @@ fn transactions_shown_in_table() -> Result<()> {
     assert_has_text("NoteCell", "Note");
     assert_has_text(
         "DateCell",
-        &state.invoke_format_date(SharedString::from("2026-10-12")),
+        &state.invoke_format_date(
+            SharedString::from("2026-10-12"),
+            "System".to_shared_string(),
+        ),
     );
     Ok(())
 }
@@ -344,10 +347,6 @@ fn negative_outflow_inverts_expense() -> anyhow::Result<()> {
     let transaction = &transactions[0];
     assert_eq!(transaction.amount, Money::new(50));
     assert_eq!(transaction.transaction_type(), TransactionType::Income);
-    // TODO: test
-    // - Transfers
-    // - Starting balance
-    // - Correction
     anyhow::Ok(())
 }
 

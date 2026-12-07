@@ -105,6 +105,7 @@ export component ComboBox {
     accessible-expandable: true;
     accessible-value: current-value;
     forward-focus: focus-scope;
+    accessible-action-expand => self.open();
 
     focus-scope := FocusScope {
         enabled: root.enabled;

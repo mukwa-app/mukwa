@@ -474,3 +474,22 @@ fn change_color_scheme() -> Result<()> {
     assert_eq!(colors.get_scheme(), ColorScheme::Light);
     Ok(())
 }
+
+#[test]
+fn date_format_setting() -> anyhow::Result<()> {
+    let (app, _) = setup()?;
+    let settings: Settings = app.global();
+    let root_element = app.root_element();
+    root_element.find_by_accessible_label("Settings").click();
+
+    let general_settings = root_element.find_by_type_name("GeneralSettings");
+    let comboboxes = general_settings.find_all_by_type_name("ComboBox");
+    let format_combobox = &comboboxes[1];
+    format_combobox.invoke_accessible_expand_action();
+
+    let option = format_combobox.find_by_type_name("ComboBoxListItem");
+    let format = option.accessible_value().unwrap();
+    option.click();
+    assert_eq!(settings.get_date_format(), format);
+    anyhow::Ok(())
+}
