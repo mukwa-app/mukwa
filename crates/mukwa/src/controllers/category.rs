@@ -51,24 +51,12 @@ impl CategoryController {
             }
         });
 
-        category_state.on_edit_budget_target({
-            let controller = controller.clone();
+        category_state.on_set_budget_target({
+            let mut controller = controller.clone();
             move |category_id, amount| {
                 if let Err(err) = controller
-                    .edit_budget_target(&category_id, &amount)
-                    .context("Failed to edit budget target")
-                {
-                    warn!("{}", err.report());
-                }
-            }
-        });
-
-        category_state.on_create_budget_target({
-            let controller = controller.clone();
-            move |category_id, amount| {
-                if let Err(err) = controller
-                    .create_budget_target(&category_id, &amount)
-                    .context("Failed to create budget target")
+                    .set_budget_target(&category_id, &amount)
+                    .context("Failed to set budget target")
                 {
                     warn!("{}", err.report());
                 }
@@ -76,7 +64,7 @@ impl CategoryController {
         });
 
         category_state.on_delete_budget_target({
-            let controller = controller.clone();
+            let mut controller = controller.clone();
             move |category_id| {
                 if let Err(err) = controller
                     .delete_budget_target(&category_id)
@@ -104,7 +92,8 @@ impl CategoryController {
                     .get_budget_target(&category_id)
                     .inspect_err(|err| warn!("{}", err.report()))
                     .unwrap_or_default()
-                    .to_shared_string()
+                    .map(|t| t.to_shared_string())
+                    .unwrap_or_default()
             }
         });
 
@@ -480,35 +469,27 @@ impl CategoryController {
         Ok(())
     }
 
-    fn edit_budget_target(&self, category_id: &str, amount: &str) -> crate::Result<()> {
+    fn set_budget_target(&mut self, category_id: &str, amount: &str) -> crate::Result<()> {
         let category_id = Uuid::parse_str(category_id)?;
         let amount = Money::from_str(amount)?;
-        self.service.update_budget_target(category_id, amount)?;
+        self.service.set_budget_target(category_id, amount)?;
         Ok(())
     }
 
-    fn create_budget_target(&self, category_id: &str, amount: &str) -> crate::Result<()> {
-        let category_id = Uuid::parse_str(category_id)?;
-        let amount = Money::from_str(amount)?;
-        self.service.create_budget_target(category_id, amount)?;
-        Ok(())
-    }
-
-    fn delete_budget_target(&self, category_id: &str) -> crate::Result<()> {
+    fn delete_budget_target(&mut self, category_id: &str) -> crate::Result<()> {
         let category_id = Uuid::parse_str(category_id)?;
         self.service.delete_budget_target(category_id)?;
         Ok(())
     }
 
-    fn get_budget_target(&self, category_id: &str) -> crate::Result<Money> {
+    fn get_budget_target(&self, category_id: &str) -> crate::Result<Option<Money>> {
         let category_id = Uuid::parse_str(category_id)?;
         self.service.get_budget_target(category_id)
     }
 
     fn has_budget_target(&self, category_id: &str) -> crate::Result<bool> {
         let category_id = Uuid::parse_str(category_id)?;
-        let result = self.service.get_budget_target(category_id);
-        Ok(result.is_ok())
+        Ok(self.service.get_budget_target(category_id)?.is_some())
     }
 
     fn delete_category(&self, id: &str) -> crate::Result<Uuid> {
@@ -861,15 +842,15 @@ mod test {
 
     #[test]
     fn get_budget_target() -> crate::Result<()> {
-        let (service, category_state, _) = setup()?;
+        let (mut service, category_state, _) = setup()?;
         let group = service.create_category_group("")?;
         let category = service.create_category("", group.id)?;
 
         // Default value when there is no target
         let target = category_state.invoke_get_budget_target(category.id.to_shared_string());
-        assert_eq!(target, Money::new(0).to_shared_string());
+        assert_eq!(target, SharedString::default());
 
-        service.create_budget_target(category.id, Money::new(10))?;
+        service.set_budget_target(category.id, Money::new(10))?;
         let target = category_state.invoke_get_budget_target(category.id.to_shared_string());
         assert_eq!(target, Money::new(10).to_shared_string());
         Ok(())
@@ -881,10 +862,7 @@ mod test {
         let group = service.create_category_group("")?;
         let category = service.create_category("", group.id)?;
         category_state
-            .invoke_create_budget_target(category.id.to_shared_string(), "500".to_shared_string());
-        // Should not create duplicate targets
-        category_state
-            .invoke_create_budget_target(category.id.to_shared_string(), "0".to_shared_string());
+            .invoke_set_budget_target(category.id.to_shared_string(), "500".to_shared_string());
         let target = category_state.invoke_get_budget_target(category.id.to_shared_string());
         assert_eq!(target, Money::new(500).to_shared_string());
         Ok(())
@@ -898,7 +876,7 @@ mod test {
         let has_target = category_state.invoke_has_budget_target(category.id.to_shared_string());
         assert!(!has_target);
         category_state
-            .invoke_create_budget_target(category.id.to_shared_string(), "500".to_shared_string());
+            .invoke_set_budget_target(category.id.to_shared_string(), "500".to_shared_string());
         let has_target = category_state.invoke_has_budget_target(category.id.to_shared_string());
         assert!(has_target);
         Ok(())
@@ -910,7 +888,7 @@ mod test {
         let group = service.create_category_group("")?;
         let category = service.create_category("", group.id)?;
         category_state
-            .invoke_create_budget_target(category.id.to_shared_string(), "500".to_shared_string());
+            .invoke_set_budget_target(category.id.to_shared_string(), "500".to_shared_string());
         category_state.invoke_delete_budget_target(category.id.to_shared_string());
         let has_target = category_state.invoke_has_budget_target(category.id.to_shared_string());
         assert!(!has_target);
@@ -923,9 +901,9 @@ mod test {
         let group = service.create_category_group("")?;
         let category = service.create_category("", group.id)?;
         category_state
-            .invoke_create_budget_target(category.id.to_shared_string(), "500".to_shared_string());
+            .invoke_set_budget_target(category.id.to_shared_string(), "500".to_shared_string());
         category_state
-            .invoke_edit_budget_target(category.id.to_shared_string(), "100".to_shared_string());
+            .invoke_set_budget_target(category.id.to_shared_string(), "100".to_shared_string());
         let target = category_state.invoke_get_budget_target(category.id.to_shared_string());
         assert_eq!(target, Money::new(100).to_shared_string());
         Ok(())

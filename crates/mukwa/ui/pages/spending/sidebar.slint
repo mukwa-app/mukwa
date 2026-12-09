@@ -191,7 +191,7 @@ component BudgetTarget inherits Rectangle {
                 is-editing = false;
             }
             submit(value) => {
-                CategoryState.edit-budget-target(category.id, value);
+                CategoryState.set-budget-target(category.id, value);
                 target = CategoryState.get-budget-target(category.id);
                 has-target = CategoryState.has-budget-target(category.id);
                 is-editing = false;
@@ -208,7 +208,7 @@ component BudgetTarget inherits Rectangle {
                 form-active = false;
             }
             submit(value) => {
-                CategoryState.create-budget-target(category.id, value);
+                CategoryState.set-budget-target(category.id, value);
                 target = CategoryState.get-budget-target(category.id);
                 has-target = CategoryState.has-budget-target(category.id);
                 form-active = false;

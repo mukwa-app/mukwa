@@ -749,34 +749,17 @@ impl Service {
         Ok(total)
     }
 
-    /// Creates a monthly target amount for a category.
-    pub fn create_budget_target(&self, category_id: Uuid, amount: Money) -> crate::Result<()> {
-        let connection = self.connection();
-        let sql = "INSERT INTO budget_targets(category_id,amount) VALUES(?1,?2)";
-        connection.execute(sql, params![category_id.to_string(), amount.inner()])?;
+    pub fn get_budget_target(&self, category_id: Uuid) -> crate::Result<Option<Money>> {
+        Ok(self.store.budget_target(category_id)?)
+    }
+
+    pub fn set_budget_target(&mut self, category_id: Uuid, amount: Money) -> crate::Result<()> {
+        self.store.set_budget_target(category_id, amount)?;
         Ok(())
     }
 
-    pub fn get_budget_target(&self, category_id: Uuid) -> crate::Result<Money> {
-        let connection = self.connection();
-        let sql = "SELECT amount from budget_targets WHERE category_id = ?";
-        let amount = connection.query_one(sql, [category_id.to_string()], |row| {
-            row.get::<_, i64>(0).map(Money::from_scaled)
-        })?;
-        Ok(amount)
-    }
-
-    pub fn update_budget_target(&self, category_id: Uuid, amount: Money) -> crate::Result<()> {
-        let connection = self.connection();
-        let sql = "UPDATE budget_targets SET amount = ?1 WHERE category_id = ?2";
-        connection.execute(sql, params![amount.inner(), category_id.to_string(),])?;
-        Ok(())
-    }
-
-    pub fn delete_budget_target(&self, category_id: Uuid) -> crate::Result<()> {
-        let connection = self.connection();
-        let sql = "DELETE FROM budget_targets WHERE category_id = ?";
-        connection.execute(sql, [category_id.to_string()])?;
+    pub fn delete_budget_target(&mut self, category_id: Uuid) -> crate::Result<()> {
+        self.store.delete_budget_target(category_id)?;
         Ok(())
     }
 
