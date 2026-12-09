@@ -13,6 +13,7 @@ pub fn bind(window: &ui::MainWindow, settings: SettingsStore) {
     settings_state.set_currency_code(settings.currency_code().to_shared_string());
     settings_state.set_font_family(settings.font_family().to_shared_string());
     settings_state.set_color_scheme(settings.color_scheme().into());
+    settings_state.set_date_format(settings.date_format().to_shared_string());
     colors.set_scheme(settings.color_scheme().into());
 
     settings_state.on_set_currency_code({
@@ -24,6 +25,18 @@ pub fn bind(window: &ui::MainWindow, settings: SettingsStore) {
                 return;
             }
             settings_state.unwrap().set_currency_code(code);
+        }
+    });
+
+    settings_state.on_set_date_format({
+        let settings_state = settings_state.as_weak();
+        let store = settings.clone();
+        move |format| {
+            if let Err(err) = store.set_date_format(format.as_str().into()) {
+                warn!("Failed to set date format: {err}");
+                return;
+            }
+            settings_state.unwrap().set_date_format(format);
         }
     });
 

@@ -8,6 +8,7 @@ use std::fs::File;
 use std::io;
 use std::io::Read;
 
+use mukwa_core::fmt::DateFormat;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -50,6 +51,13 @@ impl SettingsStore {
         Ok(())
     }
 
+    pub fn set_date_format(&self, format: DateFormat) -> Result<()> {
+        self.settings_mut().general.date_format = format.clone();
+        self.write()?;
+        info!("Updated date format to {format}");
+        Ok(())
+    }
+
     /// Returns the curreny code.
     pub fn currency_code(&self) -> String {
         self.settings().currency_code.clone()
@@ -63,6 +71,10 @@ impl SettingsStore {
     /// Returns the color scheme.
     pub fn color_scheme(&self) -> ColorScheme {
         self.settings().appearance.color_scheme
+    }
+
+    pub fn date_format(&self) -> DateFormat {
+        self.settings().general.date_format.clone()
     }
 
     fn settings(&self) -> Ref<'_, Settings> {
@@ -167,7 +179,15 @@ pub struct Settings {
     /// The ISO 4217 currency code.
     currency_code: String,
     #[serde(default)]
+    general: General,
+    #[serde(default)]
     appearance: Appearance,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+#[serde(rename_all = "kebab-case")]
+pub struct General {
+    date_format: DateFormat,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -176,6 +196,14 @@ pub struct Appearance {
     font_family: String,
     #[serde(default)]
     color_scheme: ColorScheme,
+}
+
+impl Default for General {
+    fn default() -> Self {
+        General {
+            date_format: DateFormat::System,
+        }
+    }
 }
 
 impl Default for Appearance {
@@ -201,6 +229,7 @@ impl Default for Settings {
         Settings {
             currency_code: String::from("USD"),
             appearance: Appearance::default(),
+            general: General::default(),
         }
     }
 }

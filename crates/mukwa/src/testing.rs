@@ -16,6 +16,8 @@ pub trait ElementHandleExt {
     fn find_by_accessible_label(&self, label: &str) -> ElementHandle;
     /// Finds the element with the given accessible id, panics if the element cannot be found.
     fn find_by_accessible_id(&self, label: &str) -> ElementHandle;
+    /// Finds the element with the given accessible value, panics if the element cannot be found.
+    fn find_by_accessible_value(&self, value: &str) -> ElementHandle;
     /// Finds the element with the given type id, panics if the element cannot be found.
     fn find_by_id(&self, id: &str) -> ElementHandle;
     /// Finds the element with the given type name, panics if the element cannot be found.
@@ -55,6 +57,23 @@ impl ElementHandleExt for ElementHandle {
         assert!(
             element.is_some(),
             "Element with accessible id '{id}' not found"
+        );
+        element.unwrap()
+    }
+
+    #[track_caller]
+    fn find_by_accessible_value(&self, value: &str) -> ElementHandle {
+        let value = value.to_shared_string();
+        let element = self
+            .query_descendants()
+            .match_predicate({
+                let value = value.clone();
+                move |el| el.accessible_value() == Some(value.clone())
+            })
+            .find_first();
+        assert!(
+            element.is_some(),
+            "Element with accessible value '{value}' not found"
         );
         element.unwrap()
     }

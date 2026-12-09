@@ -4,7 +4,7 @@
 use crate::ui;
 use crate::ui::MainWindow;
 use jiff::civil::Date;
-use mukwa_core::fmt::CurrencyFormatter;
+use mukwa_core::fmt::{CurrencyFormatter, DateFormat};
 use mukwa_core::{Currency, Money, fmt};
 use slint::{ComponentHandle, ModelRc, SharedString, ToSharedString, VecModel};
 use std::collections::HashSet;
@@ -69,8 +69,8 @@ pub fn bind(window: &MainWindow) {
     });
 
     global_state.on_format_date({
-        |date| match Date::strptime("%Y-%m-%d", date) {
-            Ok(date) => match fmt::format_date(date) {
+        |date, format| match Date::strptime("%Y-%m-%d", date) {
+            Ok(date) => match fmt::format_date(date, DateFormat::from(format.as_str())) {
                 Ok(value) => value.to_shared_string(),
                 Err(err) => {
                     warn!("{err}");
@@ -78,6 +78,7 @@ pub fn bind(window: &MainWindow) {
                 }
             },
             Err(err) => {
+                debug_assert!(false);
                 warn!("Invalid date: {err}");
                 SharedString::new()
             }
