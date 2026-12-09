@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Wakunguma Kalimukwa
 
 use crate::store::{LocalStore, Store};
-use crate::{Error, Money, create_test_db};
+use crate::{Error, Money, YearMonth, create_test_db};
 use jiff::ZonedDateTime;
 use jiff::civil::Date;
 use rusqlite::{Connection, Row, params};
@@ -1109,17 +1109,10 @@ impl Service {
         Ok(group)
     }
 
-    /// Updates the budget amount.
-    pub fn update_budget(&self, id: Uuid, amount: Money) -> crate::Result<Budget> {
-        let connection = self.connection();
-        let sql = "UPDATE budgets SET amount = ?1 WHERE id = ?2 RETURNING *";
-        let mut stmt = connection.prepare_cached(sql)?;
-        let mut rows = stmt
-            .query_and_then(params![amount.inner(), id.to_string().as_str()], |row| {
-                Budget::try_from(row)
-            })?;
-        let budget = rows.next().unwrap()?;
-        Ok(budget)
+    /// Assign money to a category.
+    pub fn assign_money(&mut self, id: Uuid, amount: Money, date: YearMonth) -> crate::Result<()> {
+        self.store.assign_money(id, amount, date)?;
+        Ok(())
     }
 
     pub fn get_transaction(&self, id: Uuid) -> crate::Result<Transaction> {

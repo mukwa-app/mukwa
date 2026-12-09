@@ -143,7 +143,7 @@ component CategoryItem inherits VerticalLayout {
                 field-text: Api.format-money-without-symbol(budget.amount);
                 input-type: decimal;
                 accepted(value) => {
-                    CategoryState.edit-budget(budget.id, value);
+                    CategoryState.assign-money(category.id, value,current-date);
                     SpendingPageState.left-to-budget = CategoryState.left-to-assign(current-date);
                 }
             }

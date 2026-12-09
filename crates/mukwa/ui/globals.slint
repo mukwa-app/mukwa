@@ -135,7 +135,8 @@ export global TransactionState {
 export global CategoryState {
     callback delete-category(id: string);
     callback delete-category-group(id: string);
-    callback edit-budget(id: string, amount: string);
+    /// Assign money to a category
+    callback assign-money(id: string, amount: string, date: Date);
     callback set-current-budget-month(Date);
     callback update-category(id: string, title: string);
     callback update-category-group(id: string, title: string);
