@@ -170,7 +170,7 @@ component BudgetTarget inherits Rectangle {
                     text: @tr("Assign");
                     theme: neutral;
                     clicked => {
-                        CategoryState.edit-budget(budget.id, CategoryState.get-budget-target(category.id));
+                        CategoryState.assign-money(category.id, CategoryState.get-budget-target(category.id),CategoryState.current-month);
                         assigned();
                     }
                 }

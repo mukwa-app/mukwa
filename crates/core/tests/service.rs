@@ -3,12 +3,12 @@
 
 use jiff::civil::{Date, date};
 use jiff::{ToSpan, ZonedDateTime};
-use mukwa_core::Result;
 use mukwa_core::migrator::Migrator;
 use mukwa_core::service::{
     AccountType, Category, CategoryKind, CreateBudgetOpts, GroupKind, Service, TransactionKind,
     TransactionType,
 };
+use mukwa_core::{DateExt, Result};
 use mukwa_core::{Money, create_test_db};
 use rstest::rstest;
 use rusqlite::{Connection, OptionalExtension};
@@ -17,7 +17,7 @@ use uuid::Uuid;
 #[test]
 fn left_to_assign() -> Result<()> {
     let connection = create_test_db();
-    let service = Service::new(connection);
+    let mut service = Service::new(connection);
 
     let group = service.create_category_group("")?;
     let c1 = service.create_category("", group.id)?;
@@ -30,18 +30,26 @@ fn left_to_assign() -> Result<()> {
         .account(account.id)
         .submit()?;
 
-    let b1 = service.create_budget(CreateBudgetOpts {
+    service.create_budget(CreateBudgetOpts {
         category_id: c1.id,
         ..Default::default()
     })?;
 
-    let b2 = service.create_budget(CreateBudgetOpts {
+    service.create_budget(CreateBudgetOpts {
         category_id: c2.id,
         ..Default::default()
     })?;
 
-    service.update_budget(b1.id, Money::new(100))?;
-    service.update_budget(b2.id, Money::new(300))?;
+    service.assign_money(
+        c1.id,
+        Money::new(100),
+        ZonedDateTime::now().date().year_month(),
+    )?;
+    service.assign_money(
+        c2.id,
+        Money::new(300),
+        ZonedDateTime::now().date().year_month(),
+    )?;
 
     let left_to_assign = service.left_to_assign(ZonedDateTime::now().date())?;
     assert_eq!(left_to_assign, Money::new(100));

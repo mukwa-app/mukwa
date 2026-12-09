@@ -5,9 +5,9 @@ use crate::ui::{self, ComboBoxItem};
 use crate::ui::{CategoryState, MainWindow};
 use jiff::ZonedDateTime;
 use jiff::civil::Date;
-use mukwa_core::Money;
 use mukwa_core::error::ErrorExt;
 use mukwa_core::service::{CreateBudgetOpts, Service};
+use mukwa_core::{DateExt, Money};
 use slint::{
     ComponentHandle, DataTransfer, Global, Model, ModelExt, ModelRc, SharedString, ToSharedString,
     VecModel,
@@ -243,10 +243,10 @@ impl CategoryController {
             }
         });
 
-        category_state.on_edit_budget({
-            let controller = controller.clone();
-            move |id, amount| {
-                if let Err(err) = controller.update_budget(&id, &amount) {
+        category_state.on_assign_money({
+            let mut controller = controller.clone();
+            move |id, amount, date| {
+                if let Err(err) = controller.assign_money(&id, &amount, date) {
                     warn!("Failed to update budget: {err}");
                 }
             }
@@ -578,10 +578,13 @@ impl CategoryController {
         Ok(total)
     }
 
-    fn update_budget(&self, id: &str, amount: &str) -> crate::Result<()> {
-        let budget_id = Uuid::parse_str(id)?;
+    fn assign_money(&mut self, id: &str, amount: &str, date: ui::Date) -> crate::Result<()> {
+        let id = Uuid::parse_str(id)?;
         let amount = Money::from_str(amount)?;
-        self.service.update_budget(budget_id, amount)?;
+        let date = Date::try_from(date);
+        debug_assert!(date.is_ok());
+
+        self.service.assign_money(id, amount, date?.year_month())?;
         self.load_budgets()?;
         self.load_categories()?;
         self.load_category_groups()?;
@@ -757,12 +760,12 @@ mod test {
     }
 
     #[test]
-    fn edit_budget() -> crate::Result<()> {
+    fn assign_money() -> crate::Result<()> {
         i_slint_backend_testing::init_no_event_loop();
         let service = Service::open_in_memory()?;
         let group = service.create_category_group("")?;
         let category = service.create_category("", group.id)?;
-        let budget = service.create_budget(CreateBudgetOpts {
+        let _budget = service.create_budget(CreateBudgetOpts {
             amount: Some(Money::new(50)),
             category_id: category.id,
             month: Some(date(2020, 1, 1)),
@@ -771,8 +774,13 @@ mod test {
         bind(&window, &service)?;
 
         let category_state = window.global::<CategoryState>();
-        category_state.set_current_month(date(2020, 1, 1).into());
-        category_state.invoke_edit_budget(budget.id.to_shared_string(), "500".to_shared_string());
+        let month = date(2020, 1, 1);
+        category_state.set_current_month(month.into());
+        category_state.invoke_assign_money(
+            category.id.to_shared_string(),
+            "500".to_shared_string(),
+            month.into(),
+        );
         let budgets = category_state.get_budgets();
         let budget = budgets.iter().next().unwrap();
         assert_eq!(budget.amount, Money::new(500).to_shared_string());

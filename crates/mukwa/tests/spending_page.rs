@@ -457,8 +457,13 @@ fn budget_target_helper_text() -> Result<()> {
             .is_some()
     );
 
-    let budget = category_state.get_budgets().iter().next().unwrap();
-    category_state.invoke_edit_budget(budget.id.clone(), Money::new(50).to_shared_string());
+    let category = category_state.get_categories().iter().next().unwrap();
+    let current_month = category_state.get_current_month();
+    category_state.invoke_assign_money(
+        category.id.clone(),
+        Money::new(50).to_shared_string(),
+        current_month.clone(),
+    );
 
     assert!(
         sidebar
@@ -482,7 +487,11 @@ fn budget_target_helper_text() -> Result<()> {
             .is_some()
     );
 
-    category_state.invoke_edit_budget(budget.id, Money::new(200).to_shared_string());
+    category_state.invoke_assign_money(
+        category.id,
+        Money::new(200).to_shared_string(),
+        current_month,
+    );
     assert!(
         sidebar
             .query_descendants()

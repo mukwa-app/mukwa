@@ -9,11 +9,11 @@ use std::{
 };
 
 use jiff::civil::Date;
-use rusqlite::Connection;
+use rusqlite::{Connection, params};
 use uuid::Uuid;
 
 use crate::{
-    Money,
+    Money, YearMonth,
     service::{Account, AccountType, Transaction, TransactionKind},
 };
 
@@ -25,6 +25,8 @@ pub trait Store {
     fn fetch_accounts(&self) -> StoreResult<Vec<Account>>;
     /// Fetches all the transactions.
     fn fetch_transactions(&self) -> StoreResult<Vec<Transaction>>;
+    /// Assign money to a category.
+    fn assign_money(&mut self, id: Uuid, amount: Money, date: YearMonth) -> StoreResult<()>;
 }
 
 /// A [`Store`] that stores all data locally in a SQLite database.
@@ -151,6 +153,19 @@ impl Store for LocalStore {
             transactions.push(row?);
         }
         Ok(transactions)
+    }
+
+    fn assign_money(&mut self, id: Uuid, amount: Money, date: YearMonth) -> StoreResult<()> {
+        let sql =
+            "UPDATE budgets SET amount = ?1 WHERE category_id = ?2 AND month = ?3 AND year = ?4";
+        let mut stmt = self.connection.prepare_cached(sql)?;
+        stmt.execute(params![
+            amount.inner(),
+            id.to_string(),
+            date.month(),
+            date.year()
+        ])?;
+        Ok(())
     }
 }
 
