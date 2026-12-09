@@ -11,11 +11,90 @@ pub mod service;
 pub mod store;
 
 pub use error::{Error, Result};
+use jiff::civil::Date;
 pub use money::{Currency, Money};
 use rusqlite::Connection;
 use std::path::PathBuf;
 
 use crate::migrator::Migrator;
+
+pub trait DateExt {
+    fn year_month(self) -> YearMonth;
+}
+
+/// `YearMonth` represents the year and month of a calendar date, without a day
+/// or time zone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct YearMonth {
+    year: i16,
+    month: i8,
+}
+
+impl YearMonth {
+    pub fn new(year: i16, month: i8) -> std::result::Result<YearMonth, jiff::Error> {
+        let date = Date::new(year, month, 1)?;
+        Ok(YearMonth {
+            year: date.year(),
+            month: date.month(),
+        })
+    }
+
+    pub const fn constant(year: i16, month: i8) -> YearMonth {
+        Date::constant(year, month, 1); // Make sure date is valid
+        YearMonth { year, month }
+    }
+
+    pub const fn year(self) -> i16 {
+        self.year
+    }
+
+    pub const fn month(self) -> i8 {
+        self.month
+    }
+}
+
+impl DateExt for Date {
+    fn year_month(self) -> YearMonth {
+        YearMonth {
+            year: self.year(),
+            month: self.month(),
+        }
+    }
+}
+
+impl std::fmt::Display for YearMonth {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}-{}", self.year, self.month)
+    }
+}
+
+impl From<Date> for YearMonth {
+    fn from(value: Date) -> Self {
+        value.year_month()
+    }
+}
+
+impl From<YearMonth> for Date {
+    fn from(value: YearMonth) -> Self {
+        Date::constant(value.year(), value.month(), 1)
+    }
+}
+
+impl core::ops::Add<jiff::Span> for YearMonth {
+    type Output = YearMonth;
+
+    fn add(self, rhs: jiff::Span) -> Self::Output {
+        (Date::from(self) + rhs).into()
+    }
+}
+
+impl core::ops::Sub<jiff::Span> for YearMonth {
+    type Output = YearMonth;
+
+    fn sub(self, rhs: jiff::Span) -> Self::Output {
+        (Date::from(self) - rhs).into()
+    }
+}
 
 /// Opens an in memory sqlite database for testing.
 pub fn create_test_db() -> Connection {
