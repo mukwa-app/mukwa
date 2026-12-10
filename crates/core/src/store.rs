@@ -9,7 +9,7 @@ use std::{
     str::FromStr,
 };
 
-use jiff::civil::Date;
+use jiff::{civil::Date, tz::Dst::No};
 use rusqlite::{Connection, OptionalExtension, params};
 use uuid::Uuid;
 
@@ -74,10 +74,11 @@ impl Store for LocalStore {
             let account_type = match row.get::<_, i64>("account_type_id")? {
                 1 => Ok(AccountType::Cash),
                 2 => Ok(AccountType::Credit),
-                _ => Err(StoreError::new(ErrorKind::ParseError)),
+                ty => Err(StoreError::parse_error(crate::Error::new(&format!(
+                    "Invalid account type: {ty}"
+                )))),
             };
-            let id = Uuid::parse_str(&id)
-                .map_err(|err| StoreError::with_source(ErrorKind::ParseError, err))?;
+            let id = Uuid::parse_str(&id).map_err(|err| StoreError::parse_error(err))?;
 
             let account = Account {
                 id,
@@ -109,12 +110,11 @@ impl Store for LocalStore {
             let kind: TransactionKind = row
                 .get::<_, i64>("kind")?
                 .try_into()
-                .map_err(|_| StoreError::parse_error())?;
+                .map_err(|err| StoreError::parse_error(err))?;
 
             let category_id = match category_id {
                 Some(id) => {
-                    let id = Uuid::parse_str(&id)
-                        .map_err(|err| StoreError::with_source(ErrorKind::ParseError, err))?;
+                    let id = Uuid::parse_str(&id).map_err(|err| StoreError::parse_error(err))?;
                     Some(id)
                 }
                 None => None,
@@ -122,8 +122,7 @@ impl Store for LocalStore {
 
             let sender_id = match sender_id {
                 Some(id) => {
-                    let id = Uuid::parse_str(&id)
-                        .map_err(|err| StoreError::with_source(ErrorKind::ParseError, err))?;
+                    let id = Uuid::parse_str(&id).map_err(|err| StoreError::parse_error(err))?;
                     Some(id)
                 }
                 None => None,
@@ -131,18 +130,16 @@ impl Store for LocalStore {
 
             let receiver_id = match receiver_id {
                 Some(id) => {
-                    let id = Uuid::parse_str(&id)
-                        .map_err(|err| StoreError::with_source(ErrorKind::ParseError, err))?;
+                    let id = Uuid::parse_str(&id).map_err(|err| StoreError::parse_error(err))?;
                     Some(id)
                 }
                 None => None,
             };
 
             let audited = row.get::<_, bool>("is_audited")?;
-            let id = Uuid::parse_str(&id)
-                .map_err(|err| StoreError::with_source(ErrorKind::ParseError, err))?;
+            let id = Uuid::parse_str(&id).map_err(|err| StoreError::parse_error(err))?;
             let date = Date::strptime("%Y-%m-%d", transaction_date)
-                .map_err(|err| StoreError::with_source(ErrorKind::ParseError, err))?;
+                .map_err(|err| StoreError::parse_error(err))?;
 
             let transaction = Transaction {
                 id,
@@ -219,7 +216,7 @@ impl Store for LocalStore {
             })?;
         match rows.next() {
             Some(row) => {
-                let amount = row.map_err(|_| StoreError::parse_error());
+                let amount = row.map_err(|err| StoreError::parse_error(err));
                 Ok(amount?)
             }
             None => Ok(Money::ZERO),
@@ -230,23 +227,15 @@ impl Store for LocalStore {
 #[derive(Debug)]
 pub struct StoreError {
     kind: ErrorKind,
-    source: Option<Box<dyn Error + Send + Sync + 'static>>,
 }
 
 impl StoreError {
     fn new(kind: ErrorKind) -> StoreError {
-        StoreError { kind, source: None }
+        StoreError { kind }
     }
 
-    fn parse_error() -> StoreError {
-        Self::new(ErrorKind::ParseError)
-    }
-
-    fn with_source(kind: ErrorKind, source: impl Error + Send + Sync + 'static) -> StoreError {
-        StoreError {
-            kind,
-            source: Some(Box::new(source)),
-        }
+    fn parse_error(source: impl Error + Send + Sync + 'static) -> StoreError {
+        Self::new(ErrorKind::ParseError(Box::new(source)))
     }
 }
 
@@ -258,14 +247,17 @@ pub enum ErrorKind {
     /// A SQLite error.
     Database(rusqlite::Error),
     /// Failed to parse a row from the database.
-    ParseError,
+    ParseError(Box<dyn Error + Send + Sync + 'static>),
 }
 
 impl std::error::Error for StoreError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
-        self.source
-            .as_deref()
-            .map(|e| e as &(dyn std::error::Error + 'static))
+        match &self.kind {
+            ErrorKind::IO(err) => Some(err as &(dyn std::error::Error + 'static)),
+            ErrorKind::Database(err) => Some(err as &(dyn std::error::Error + 'static)),
+            ErrorKind::ParseError(err) => Some(err.as_ref() as &(dyn std::error::Error + 'static)),
+            _ => None,
+        }
     }
 }
 
@@ -273,7 +265,6 @@ impl From<rusqlite::Error> for StoreError {
     fn from(err: rusqlite::Error) -> Self {
         StoreError {
             kind: ErrorKind::Database(err),
-            source: None,
         }
     }
 }
@@ -284,7 +275,9 @@ impl Display for StoreError {
             ErrorKind::NotFound => write!(f, "Entity not found"),
             ErrorKind::IO(err) => write!(f, "{err}"),
             ErrorKind::Database(err) => write!(f, "{err}"),
-            ErrorKind::ParseError => write!(f, "Failed to parse database row"),
+            ErrorKind::ParseError(_) => {
+                write!(f, "Failed to parse database row")
+            }
         }
     }
 }
