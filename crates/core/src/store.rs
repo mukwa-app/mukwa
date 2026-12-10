@@ -6,6 +6,7 @@ use std::{
     fmt::{Display, Formatter},
     path::Path,
     rc::Rc,
+    str::FromStr,
 };
 
 use jiff::civil::Date;
@@ -27,6 +28,8 @@ pub trait Store {
     fn fetch_transactions(&self) -> StoreResult<Vec<Transaction>>;
     /// Gets the monthly target amount for a category.
     fn budget_target(&self, category_id: Uuid) -> StoreResult<Option<Money>>;
+    /// Returns the amount of money assigned to a category.
+    fn amount_assigned(&self, id: Uuid, date: YearMonth) -> StoreResult<Money>;
 
     /// Assign money to a category.
     fn assign_money(&mut self, id: Uuid, amount: Money, date: YearMonth) -> StoreResult<()>;
@@ -162,6 +165,7 @@ impl Store for LocalStore {
     }
 
     fn assign_money(&mut self, id: Uuid, amount: Money, date: YearMonth) -> StoreResult<()> {
+        // FIXME: create budget if it doesn't exist
         let sql =
             "UPDATE budgets SET amount = ?1 WHERE category_id = ?2 AND month = ?3 AND year = ?4";
         let mut stmt = self.connection.prepare_cached(sql)?;
@@ -203,6 +207,23 @@ impl Store for LocalStore {
         self.connection
             .execute(sql, params![amount.inner(), category_id.to_string(),])?;
         Ok(())
+    }
+
+    fn amount_assigned(&self, id: Uuid, date: YearMonth) -> StoreResult<Money> {
+        let mut stmt = self.connection.prepare_cached(
+            "SELECT amount FROM budgets WHERE category_id = ?1 AND month = ?2 AND year = ?3",
+        )?;
+        let mut rows = stmt
+            .query_and_then(params![id.to_string(), date.month(), date.year()], |row| {
+                Money::from_str(row.get::<_, String>(0)?.as_str())
+            })?;
+        match rows.next() {
+            Some(row) => {
+                let amount = row.map_err(|_| StoreError::parse_error());
+                Ok(amount?)
+            }
+            None => Ok(Money::ZERO),
+        }
     }
 }
 

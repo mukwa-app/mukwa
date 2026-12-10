@@ -663,6 +663,10 @@ impl Service {
         Ok(())
     }
 
+    pub fn store(&self) -> LocalStore {
+        self.store.clone()
+    }
+
     /// Creates a correction transaction that makes the account balance match `balance`. E.g. if
     /// `account_id` has a balance of 50 and `balance = 75` then a correction of `25` will be made.
     pub fn create_correction_transaction(
