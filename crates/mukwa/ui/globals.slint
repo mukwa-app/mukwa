@@ -147,8 +147,7 @@ export global CategoryState {
 
     pure callback has-budget-target(category-id: string) -> bool;
     pure callback get-budget-target(category-id: string) -> string;
-    pure callback create-budget-target(category-id: string, amount: string);
-    pure callback edit-budget-target(category-id: string, amount: string);
+    pure callback set-budget-target(category-id: string, amount: string);
     pure callback delete-budget-target(category-id: string);
     pure callback category-to-transfer(id: string) -> data-transfer;
     pure callback transfer-to-category(data-transfer) -> string;

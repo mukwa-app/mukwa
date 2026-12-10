@@ -511,7 +511,7 @@ fn assign_button_assigns_target_amount() -> Result<()> {
     category_state.invoke_create_category(SharedString::from("Rent"), groups[1].id.clone());
 
     let category = category_state.get_categories().iter().next().unwrap();
-    category_state.invoke_create_budget_target(category.id.clone(), "200".to_shared_string());
+    category_state.invoke_set_budget_target(category.id.clone(), "200".to_shared_string());
 
     ElementHandle::find_by_element_type_name(&app, "CategoryItem")
         .next()

@@ -9,7 +9,7 @@ use std::{
 };
 
 use jiff::civil::Date;
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, OptionalExtension, params};
 use uuid::Uuid;
 
 use crate::{
@@ -25,8 +25,14 @@ pub trait Store {
     fn fetch_accounts(&self) -> StoreResult<Vec<Account>>;
     /// Fetches all the transactions.
     fn fetch_transactions(&self) -> StoreResult<Vec<Transaction>>;
+    /// Gets the monthly target amount for a category.
+    fn budget_target(&self, category_id: Uuid) -> StoreResult<Option<Money>>;
+
     /// Assign money to a category.
     fn assign_money(&mut self, id: Uuid, amount: Money, date: YearMonth) -> StoreResult<()>;
+    /// Creates a monthly target amount for a category.
+    fn set_budget_target(&mut self, category_id: Uuid, amount: Money) -> StoreResult<()>;
+    fn delete_budget_target(&mut self, category_id: Uuid) -> StoreResult<()>;
 }
 
 /// A [`Store`] that stores all data locally in a SQLite database.
@@ -165,6 +171,37 @@ impl Store for LocalStore {
             date.month(),
             date.year()
         ])?;
+        Ok(())
+    }
+
+    fn budget_target(&self, category_id: Uuid) -> StoreResult<Option<Money>> {
+        let sql = "SELECT amount from budget_targets WHERE category_id = ?";
+        let amount = self
+            .connection
+            .query_one(sql, [category_id.to_string()], |row| {
+                row.get::<_, i64>(0).map(Money::from_scaled)
+            })
+            .optional()?;
+        Ok(amount)
+    }
+
+    fn delete_budget_target(&mut self, category_id: Uuid) -> StoreResult<()> {
+        let sql = "DELETE FROM budget_targets WHERE category_id = ?";
+        self.connection.execute(sql, [category_id.to_string()])?;
+        Ok(())
+    }
+
+    fn set_budget_target(&mut self, category_id: Uuid, amount: Money) -> StoreResult<()> {
+        if self.budget_target(category_id)?.is_none() {
+            let sql = "INSERT INTO budget_targets(category_id,amount) VALUES(?1,?2)";
+            self.connection
+                .execute(sql, params![category_id.to_string(), amount.inner()])?;
+            return Ok(());
+        }
+
+        let sql = "UPDATE budget_targets SET amount = ?1 WHERE category_id = ?2";
+        self.connection
+            .execute(sql, params![amount.inner(), category_id.to_string(),])?;
         Ok(())
     }
 }

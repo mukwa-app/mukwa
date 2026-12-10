@@ -1236,13 +1236,13 @@ fn delete_account_deletes_associated_transactions() -> mukwa_core::Result<()> {
 
 #[test]
 fn create_budget_target() -> Result<()> {
-    let service = Service::open_in_memory()?;
-    let result = service.create_budget_target(Uuid::nil(), Money::new(240));
+    let mut service = Service::open_in_memory()?;
+    let result = service.set_budget_target(Uuid::nil(), Money::new(240));
     assert!(result.is_err());
 
     let group = service.create_category_group("")?;
     let category = service.create_category("", group.id)?;
-    service.create_budget_target(category.id, Money::new(100))?;
+    service.set_budget_target(category.id, Money::new(100))?;
     service
         .connection()
         .query_one("SELECT * FROM budget_targets", (), |row| {
@@ -1256,40 +1256,27 @@ fn create_budget_target() -> Result<()> {
 }
 
 #[test]
-fn one_target_per_category() -> Result<()> {
-    let service = Service::open_in_memory()?;
+fn set_budget_target() -> Result<()> {
+    let mut service = Service::open_in_memory()?;
     let group = service.create_category_group("")?;
     let category = service.create_category("", group.id)?;
-    service.create_budget_target(category.id, Money::new(100))?;
-    let result = service.create_budget_target(category.id, Money::new(200));
-    assert!(result.is_err());
-    let target = service.get_budget_target(category.id)?;
-    assert_eq!(target, Money::new(100));
-    Ok(())
-}
-
-#[test]
-fn update_budget_target() -> Result<()> {
-    let service = Service::open_in_memory()?;
-    let group = service.create_category_group("")?;
-    let category = service.create_category("", group.id)?;
-    service.create_budget_target(category.id, Money::new(100))?;
+    service.set_budget_target(category.id, Money::new(100))?;
 
     let target = service.get_budget_target(category.id)?;
-    assert_eq!(target, Money::new(100));
+    assert_eq!(target, Some(Money::new(100)));
 
-    service.update_budget_target(category.id, Money::new(20))?;
+    service.set_budget_target(category.id, Money::new(20))?;
     let target = service.get_budget_target(category.id)?;
-    assert_eq!(target, Money::new(20));
+    assert_eq!(target, Some(Money::new(20)));
     Ok(())
 }
 
 #[test]
 fn delete_budget_target() -> Result<()> {
-    let service = Service::open_in_memory()?;
+    let mut service = Service::open_in_memory()?;
     let group = service.create_category_group("")?;
     let category = service.create_category("", group.id)?;
-    service.create_budget_target(category.id, Money::new(100))?;
+    service.set_budget_target(category.id, Money::new(100))?;
 
     let target = service
         .connection()
