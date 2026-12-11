@@ -28,6 +28,7 @@ pub trait Store {
     /// Gets the monthly target amount for a category.
     fn budget_target(&self, category_id: Uuid) -> StoreResult<Option<Money>>;
 
+    fn create_account(&mut self, opts: CreateAccountOpts) -> StoreResult<Account>;
     /// Assign money to a category.
     fn assign_money(&mut self, id: Uuid, amount: Money, date: YearMonth) -> StoreResult<()>;
     /// Creates a monthly target amount for a category.
@@ -161,6 +162,57 @@ impl Store for LocalStore {
         Ok(transactions)
     }
 
+    fn create_account(&mut self, opts: CreateAccountOpts) -> StoreResult<Account> {
+        let account_type_id = match account_type {
+            AccountType::Cash => 1,
+            AccountType::Credit => 2,
+        };
+        let connection = self.connection();
+        let sql = "INSERT INTO accounts(id,name,account_type_id) VALUES(?1,?2,?3) RETURNING *";
+        let mut stmt = connection.prepare_cached(sql)?;
+        let mut rows = stmt.query_and_then(
+            params![&Uuid::now_v7().to_string(), name, account_type_id],
+            |row| Account::try_from(row),
+        )?;
+        let account = rows.next().unwrap()?;
+
+        if account_type == AccountType::Credit {
+            let groups = self.fetch_category_groups()?;
+            let credit_group = groups
+                .iter()
+                .find(|group| group.kind == GroupKind::CreditPayment)
+                .ok_or(Error::new("Credit payments group does not exist"))?;
+
+            let connection = self.connection();
+            let sql = "INSERT INTO categories(id,title,group_id,account_id) VALUES(?1,?2,?3,?4) RETURNING id";
+            let mut stmt = connection.prepare_cached(sql)?;
+            let category_id: String = stmt.query_one(
+                params![
+                    Uuid::now_v7().to_string(),
+                    account.name.clone(),
+                    credit_group.id.to_string(),
+                    account.id.to_string()
+                ],
+                |row| row.get(0),
+            )?;
+
+            let date = ZonedDateTime::now().date();
+            let sql = "INSERT INTO budgets(id,amount,category_id,month,year) \
+            VALUES(?1,?2,?3,?4,?5)";
+
+            let mut stmt = connection.prepare_cached(sql)?;
+            let params = params![
+                Uuid::now_v7().to_string(),
+                Money::ZERO.inner(),
+                category_id,
+                date.month(),
+                date.year()
+            ];
+            stmt.execute(params)?;
+        }
+        todo!()
+    }
+
     fn assign_money(&mut self, id: Uuid, amount: Money, date: YearMonth) -> StoreResult<()> {
         let sql =
             "UPDATE budgets SET amount = ?1 WHERE category_id = ?2 AND month = ?3 AND year = ?4";
@@ -203,6 +255,42 @@ impl Store for LocalStore {
         self.connection
             .execute(sql, params![amount.inner(), category_id.to_string(),])?;
         Ok(())
+    }
+}
+
+pub struct CreateAccountOpts {
+    name: String,
+    account_type: AccountType,
+    starting_balance: Option<Money>,
+}
+
+impl CreateAccountOpts {
+    fn new(name: &str) -> Self {
+        Self {
+            name: name.to_owned(),
+            account_type: AccountType::Cash,
+            starting_balance: None,
+        }
+    }
+
+    pub fn starting_balance(mut self, amount: Money) -> Self {
+        self.starting_balance = Some(amount);
+        self
+    }
+
+    pub fn account_type(mut self, ty: AccountType) -> Self {
+        self.account_type = ty;
+        self
+    }
+}
+
+impl<S> From<S> for CreateAccountOpts
+where
+    S: Into<String>,
+{
+    fn from(value: S) -> Self {
+        let name: String = value.into();
+        CreateAccountOpts::new(&name)
     }
 }
 
