@@ -163,8 +163,20 @@ export component AccountCell inherits TableCell {
 component PayeeCell inherits TableCell {
     in property <Transaction> transaction;
     in property <string> active-account-id;
+    enabled: {
+        if transaction.kind == regular {
+            return true;
+        }
+        return false;
+    }
 
     function payee() -> string {
+        if transaction.kind == starting-balance {
+            return "Starting Balance";
+        }
+        if transaction.kind == balance-correction {
+            return "Balance Correction";
+        }
         if active-account-id.is-empty && transaction.transaction-type == transfer {
             return "Transfer:" + AccountState.get-account(transaction.payee-id).name;
         }
@@ -238,7 +250,7 @@ component NoteCell inherits TableCell {
     }
 
     if !self.is-editing: Text {
-        text: transaction.note;
+        text: transaction.kind == starting-balance ? "" : transaction.note;
         color: Colors.textBody;
     }
 

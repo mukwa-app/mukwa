@@ -9,21 +9,27 @@ import { ScrollView } from "scrollview.slint";
 export component TableCell inherits Rectangle {
     clip: true;
     in-out property <bool> is-editing;
+    in-out property <bool> enabled: true;
     callback clicked();
 
     accessible-role: button;
+    accessible-enabled: enabled;
 
     accessible-action-default => {
-        is-editing = true;
-        clicked();
+        if enabled {
+            is-editing = true;
+            clicked();
+        }
     }
 
     // TODO: add focus-scope
     // TODO: pass focus onto child
     touch-area := TouchArea {
         clicked => {
-            is-editing = true;
-            clicked();
+            if enabled {
+                is-editing = true;
+                clicked();
+            }
         }
     }
 

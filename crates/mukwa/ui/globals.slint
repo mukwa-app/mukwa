@@ -19,6 +19,18 @@ export enum CategoryKind {
     credit-payment,
 }
 
+export enum TransactionKind {
+    regular,
+    balance-correction,
+    starting-balance,
+}
+
+export enum TransactionType {
+    income,
+    expense,
+    transfer,
+}
+
 export struct Account {
     id: string,
     name: string,
@@ -26,7 +38,13 @@ export struct Account {
     balance: string,
 }
 
-export struct Category { id: string, title: string, group-id: string, account-id: string, kind: CategoryKind }
+export struct Category {
+    id: string,
+    title: string,
+    group-id: string,
+    account-id: string,
+    kind: CategoryKind,
+}
 
 export struct CategoryGroup {
     id: string,
@@ -42,11 +60,6 @@ export struct Budget {
     month: int,
 }
 
-export enum TransactionType {
-    income,
-    expense,
-    transfer,
-}
 
 export struct Transaction {
     id: string,
@@ -60,6 +73,7 @@ export struct Transaction {
     note: string,
     inflow: string,
     audited: bool,
+    kind: TransactionKind,
 }
 
 export struct CreateTransactionOpts {
