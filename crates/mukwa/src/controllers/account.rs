@@ -184,7 +184,8 @@ impl AccountController {
 
     fn account_balance(&self, id: &str) -> crate::Result<Money> {
         let id = Uuid::parse_str(id)?;
-        self.service.account_balance(id)
+        self.service
+            .account_balance(id, ZonedDateTime::now().date())
     }
 
     fn load_accounts(&self) -> crate::Result<()> {
@@ -192,7 +193,9 @@ impl AccountController {
         let mut account_list = vec![];
         let mut account_options = vec![];
         for account in accounts {
-            let balance = self.service.account_balance(account.id)?;
+            let balance = self
+                .service
+                .account_balance(account.id, ZonedDateTime::now().date())?;
             account_list.push(ui::Account {
                 id: account.id.to_shared_string(),
                 name: account.name.to_shared_string(),

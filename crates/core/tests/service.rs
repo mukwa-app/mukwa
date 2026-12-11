@@ -590,8 +590,31 @@ fn account_balance() -> mukwa_core::Result<()> {
         .account(account.id)
         .submit()?;
 
-    let total = service.account_balance(account.id)?;
+    let total = service.account_balance(account.id, ZonedDateTime::now().date())?;
     assert_eq!(total, Money::new(200));
+    Ok(())
+}
+
+#[test]
+fn account_balance_filters_by_date() -> mukwa_core::Result<()> {
+    let service = Service::open_in_memory()?;
+    let account = service.create_account("", AccountType::Cash)?;
+
+    service
+        .create_expense()
+        .amount(Money::new(500))
+        .account(account.id)
+        .date(date(2025, 11, 30))
+        .submit()?;
+    service
+        .create_income()
+        .amount(Money::new(700))
+        .account(account.id)
+        .date(date(2025, 12, 1))
+        .submit()?;
+
+    let total = service.account_balance(account.id, date(2025, 11, 30))?;
+    assert_eq!(total, Money::new(-500));
     Ok(())
 }
 
@@ -610,7 +633,7 @@ fn account_balance_income_integer_overflow() -> mukwa_core::Result<()> {
         .account(account.id)
         .submit()?;
 
-    let total = service.account_balance(account.id)?;
+    let total = service.account_balance(account.id, ZonedDateTime::now().date())?;
     assert_eq!(total, Money::MAX);
     Ok(())
 }
@@ -630,7 +653,11 @@ fn account_balance_expense_integer_overflow() -> mukwa_core::Result<()> {
         .account(account.id)
         .submit()?;
 
-    assert!(service.account_balance(account.id).is_ok());
+    assert!(
+        service
+            .account_balance(account.id, ZonedDateTime::now().date())
+            .is_ok()
+    );
     Ok(())
 }
 
@@ -653,7 +680,7 @@ fn account_balance_negative() -> mukwa_core::Result<()> {
         .account(account.id)
         .submit()?;
 
-    let total = service.account_balance(account.id)?;
+    let total = service.account_balance(account.id, ZonedDateTime::now().date())?;
     assert_eq!(total, Money::new(-200));
     Ok(())
 }
@@ -671,7 +698,7 @@ fn account_balance_with_no_transactions() -> mukwa_core::Result<()> {
         .amount(Money::new(700))
         .submit()?;
 
-    let total = service.account_balance(Uuid::now_v7())?;
+    let total = service.account_balance(Uuid::now_v7(), ZonedDateTime::now().date())?;
     assert_eq!(total, Money::ZERO);
     Ok(())
 }
