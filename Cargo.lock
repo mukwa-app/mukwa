@@ -3772,6 +3772,7 @@ dependencies = [
 name = "mukwa-core"
 version = "0.4.2"
 dependencies = [
+ "anyhow",
  "core-foundation 0.10.1",
  "core-foundation-sys",
  "dirs",
