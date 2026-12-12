@@ -146,6 +146,16 @@ impl From<service::GroupKind> for GroupKind {
     }
 }
 
+impl From<service::TransactionKind> for TransactionKind {
+    fn from(value: service::TransactionKind) -> Self {
+        match value {
+            service::TransactionKind::Regular => Self::Regular,
+            service::TransactionKind::StartingBalance => Self::StartingBalance,
+            service::TransactionKind::Correction => Self::BalanceCorrection,
+        }
+    }
+}
+
 impl From<&mukwa_core::service::CategoryGroup> for CategoryGroup {
     fn from(value: &mukwa_core::service::CategoryGroup) -> Self {
         Self {
@@ -255,6 +265,7 @@ impl From<mukwa_core::service::Transaction> for Transaction {
             amount: value.amount.to_shared_string(),
             transaction_type: transaction_type.into(),
             audited: value.audited,
+            kind: value.kind.into(),
         }
     }
 }
@@ -309,6 +320,7 @@ impl From<&mukwa_core::service::Transaction> for Transaction {
             amount: value.amount.to_shared_string(),
             transaction_type: transaction_type.into(),
             audited: value.audited,
+            kind: value.kind.into(),
         }
     }
 }
