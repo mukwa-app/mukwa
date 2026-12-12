@@ -6,7 +6,11 @@ import { PrimaryButton } from "widgets.slint";
 import { AutoUpdater } from "globals.slint";
 import { ProgressBar } from "widgets/progress-bar.slint";
 
-enum TitleBarButtonTheme { windows, windows-x }
+enum TitleBarButtonTheme {
+    windows,
+    windows-x,
+    gnome,
+}
 
 export component TitleBarButton {
     in-out property <TitleBarButtonTheme> theme;
@@ -23,6 +27,9 @@ export component TitleBarButton {
     }
 
     function background-color(button-theme: TitleBarButtonTheme) -> color {
+        if button-theme == gnome {
+            return Colors.surface2;
+        }
         return transparent;
     }
 
@@ -42,6 +49,7 @@ export component TitleBarButton {
 
     background := Rectangle {
         background: touch-area.has-hover ? hover-background-color(theme) : background-color(theme);
+        border-radius: theme == gnome ? 999px : 0px;
         animate background { duration: 250ms; }
     }
 
@@ -59,10 +67,34 @@ export component TitleBarButton {
 
 export component TitleBar inherits WindowMoveArea {
     in property <bool> window-maximized;
+    height: 40px;
+    property <image> window-close-icon: {
+        if Platform.os == linux {
+            return @image-url("assets/icons/adwaita/window-close-symbolic.svg");
+        }
+        return @image-url("assets/icons/fluent/fluent_dismiss.svg");
+    };
+    property <image> window-maximize-icon: {
+        if Platform.os == linux {
+            return @image-url("assets/icons/adwaita/window-maximize-symbolic.svg");
+        }
+        return @image-url("assets/icons/fluent/fluent_square.svg");
+    };
+    property <image> window-restore-icon: {
+        if Platform.os == linux {
+            return @image-url("assets/icons/adwaita/window-restore-symbolic.svg");
+        }
+        return @image-url("assets/icons/fluent/fluent_square_multiple.svg");
+    };
+    property <image> window-minimize-icon: {
+        if Platform.os == linux {
+            return @image-url("assets/icons/adwaita/window-minimize-symbolic.svg");
+        }
+        return @image-url("assets/icons/fluent/fluent_subtract.svg");
+    };
     callback minimized();
     callback maximized();
     callback closed();
-    height: 40px;
 
     Rectangle {
         background: Colors.scheme == light ? Colors.surface0 : Colors.page;
@@ -119,36 +151,36 @@ export component TitleBar inherits WindowMoveArea {
                 height: 100%;
 
                 TitleBarButton {
-                    theme: windows;
+                    theme: Platform.os == windows ? windows : gnome;
                     accessible-label: @tr("Minimize window");
                     clicked => minimized();
 
                     Image {
-                        source: @image-url("assets/fluent_subtract.svg");
+                        source: window-minimize-icon;
                         colorize: Colors.textBody;
                     }
                 }
 
                 TitleBarButton {
-                    theme: windows;
+                    theme: Platform.os == windows ? windows : gnome;
                     clicked => maximized();
                     accessible-label: @tr("Maximize window");
 
                     Image {
                         width: 16px;
                         height: 16px;
-                        source: root.window-maximized ? @image-url("assets/fluent_square_multiple.svg") : @image-url("assets/fluent_square.svg");
+                        source: root.window-maximized ? window-restore-icon : window-maximize-icon;
                         colorize: Colors.textBody;
                     }
                 }
 
                 TitleBarButton {
-                    theme: windows-x;
+                    theme: Platform.os == windows ? windows-x : gnome;
                     clicked => closed();
                     accessible-label: @tr("Close window");
 
                     Image {
-                        source: @image-url("assets/fluent_dismiss.svg");
+                        source: window-close-icon;
                         colorize: Colors.textBody;
                     }
                 }
