@@ -339,58 +339,67 @@ export component MainWindow inherits Window {
 
     preferred-width: 750px;
     preferred-height: 750px;
-    background: Colors.page;
+    background: transparent;
     title: "Mukwa";
     icon: @image-url("../resources/icons/app-icon.png");
     default-font-family: Settings.font-family;
     default-font-size: FontSize.body;
-    no-frame: Platform.os == windows ? true : false;
+    no-frame: Platform.os == windows || Platform.os == linux ? true : false;
     resize-border-width: root.maximized ? 0px : 4px;
 
-    VerticalLayout {
-        if Platform.os == windows: TitleBar {
-            window-maximized: root.maximized;
-            minimized => {
-                Api.minimize();
-            }
+    Rectangle {
+        // Linux does not support rounded windows at the compositor level
+        border-radius: Platform.os == linux && !root.maximized ? 12px : 0px;
+        clip: true;
+        background: Colors.page;
 
-            maximized => {
-                Api.set-maximized(!root.maximized);
-            }
-
-            closed => {
-                root.close();
-            }
-        }
-
-        if Platform.os == windows: Rectangle {
-            background: Colors.borderNeutral;
-            height: 1px;
-        }
-
-        HorizontalLayout {
-            sidebar := Sidebar {
-                accounts: AccountState.accounts;
-                current-page: active-page;
-                active-account-id: active-account-id;
-                select-page(page) => {
-                    active-page = page;
-                    active-account-id = "";
+        VerticalLayout {
+            width: parent.width;
+            height: parent.height;
+            if root.no-frame: TitleBar {
+                window-maximized: root.maximized;
+                minimized => {
+                    Api.minimize();
                 }
-                select-account(id) => {
-                    active-account-id = id;
-                    active-page = Page.transactions;
+
+                maximized => {
+                    Api.set-maximized(!root.maximized);
+                }
+
+                closed => {
+                    root.close();
                 }
             }
 
-            if active-page == Page.spending: SpendingPage { }
+            if root.no-frame: Rectangle {
+                background: Colors.borderNeutral;
+                height: 1px;
+            }
 
-            if active-page == Page.analytics: AnalyticsPage { }
+            HorizontalLayout {
+                sidebar := Sidebar {
+                    accounts: AccountState.accounts;
+                    current-page: active-page;
+                    active-account-id: active-account-id;
+                    select-page(page) => {
+                        active-page = page;
+                        active-account-id = "";
+                    }
+                    select-account(id) => {
+                        active-account-id = id;
+                        active-page = Page.transactions;
+                    }
+                }
 
-            if active-page == Page.transactions: TransactionPage {
-                active-account-id: active-account-id;
-                transactions: TransactionState.transactions;
-                create-account => sidebar.show-account-dialog();
+                if active-page == Page.spending: SpendingPage { }
+
+                if active-page == Page.analytics: AnalyticsPage { }
+
+                if active-page == Page.transactions: TransactionPage {
+                    active-account-id: active-account-id;
+                    transactions: TransactionState.transactions;
+                    create-account => sidebar.show-account-dialog();
+                }
             }
         }
     }
