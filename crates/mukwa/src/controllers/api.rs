@@ -22,8 +22,8 @@ pub fn bind(main_window: &ui::MainWindow) -> anyhow::Result<()> {
                 "-c",
                 "gsettings get org.gnome.desktop.wm.preferences button-layout",
             ])
-            .output()
-            .unwrap_or_default();
+            .output()?;
+
         let button_layout = String::from_utf8(output.stdout)?;
 
         if button_layout.contains("minimize") {

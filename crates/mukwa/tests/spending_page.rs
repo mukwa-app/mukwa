@@ -17,12 +17,14 @@ use slint::{
     platform::{Key, PointerEventButton},
 };
 
-use mukwa::Result;
+use anyhow::{Ok, Result};
 
 fn setup() -> Result<(MainWindow, Service)> {
     i_slint_backend_testing::init_no_event_loop();
     let service = Service::new(create_test_db());
     let app = MainWindow::new().unwrap();
+    let window = app.window();
+    window.set_size(PhysicalSize::new(1500, 1500));
     let settings = SettingsStore::open_in_memory();
     controllers::bind_all(&app, &service, &settings)?;
 
@@ -328,25 +330,19 @@ fn close_sidebar() -> Result<()> {
 #[test]
 fn cancel_create_budget_target_form() -> Result<()> {
     let (app, _) = setup()?;
+    let window = app.window();
     let category_state: CategoryState = app.global();
     category_state.invoke_create_category_group(SharedString::new());
     let groups: Vec<_> = category_state.get_category_groups().iter().collect();
     category_state.invoke_create_category(SharedString::from("Rent"), groups[1].id.clone());
 
-    ElementHandle::find_by_element_type_name(&app, "CategoryItem")
-        .next()
-        .unwrap()
-        .mock_single_click(PointerEventButton::Left);
+    let root_element = app.root_element();
+    let category_item = root_element.find_by_type_name("CategoryItem");
+    category_item.click();
 
-    ElementHandle::find_by_accessible_label(&app, "Create target")
-        .next()
-        .unwrap()
-        .mock_single_click(PointerEventButton::Left);
-
-    ElementHandle::find_by_accessible_label(&app, "Cancel")
-        .next()
-        .unwrap()
-        .mock_single_click(PointerEventButton::Left);
+    let sidebar = root_element.find_by_type_name("SpendingPageSideBar");
+    sidebar.find_by_accessible_label("Create target").click();
+    sidebar.find_by_accessible_label("Cancel").click();
 
     let sidebar = ElementHandle::find_by_element_type_name(&app, "SpendingPageSideBar")
         .next()

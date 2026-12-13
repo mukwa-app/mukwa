@@ -7,10 +7,12 @@ use mukwa::ui::{
     self, AccountState, CategoryState, Colors, MainWindow, Settings, TransactionState,
 };
 
+use anyhow::{Ok, Result};
 use i_slint_backend_testing::{ElementHandle, ElementRoot};
 use jiff::civil::date;
 use jiff::{ToSpan, ZonedDateTime};
-use mukwa::{Result, SettingsStore, controllers};
+
+use mukwa::{SettingsStore, controllers};
 use mukwa::{init_service, testing::*};
 use mukwa_core::fmt::CurrencyFormatter;
 use mukwa_core::service::AccountType;

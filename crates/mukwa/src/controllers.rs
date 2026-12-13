@@ -28,7 +28,7 @@ pub fn bind_all(
     analytics::bind(window, service);
     settings::bind(window, settings.clone());
     global::bind(window);
-    api::bind(window);
+    api::bind(window)?;
     import_csv::bind(window, service);
     category::bind(window, service)?;
     transaction::bind(window, service.clone())?;

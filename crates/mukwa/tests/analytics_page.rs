@@ -9,16 +9,20 @@ use mukwa::ui::{
 use mukwa_core::create_test_db;
 use mukwa_core::service::{Service, TransactionKind};
 use mukwa_core::{Currency, Money, fmt::CurrencyFormatter, service::AccountType};
+use slint::PhysicalSize;
 use slint::{ComponentHandle, Model, SharedString, ToSharedString, platform::PointerEventButton};
 
-use mukwa::{Result, SettingsStore, controllers};
+use anyhow::{Ok, Result};
+use mukwa::{SettingsStore, controllers};
 
-pub fn setup() -> crate::Result<(MainWindow, Service)> {
+pub fn setup() -> Result<(MainWindow, Service)> {
     i_slint_backend_testing::init_no_event_loop();
     let service = Service::new(create_test_db());
     let app = MainWindow::new().unwrap();
     let settings = SettingsStore::open_in_memory();
     controllers::bind_all(&app, &service, &settings)?;
+    let window = app.window();
+    window.set_size(PhysicalSize::new(1500, 1500));
     Ok((app, service))
 }
 
@@ -543,6 +547,11 @@ fn category_filter_helper_text() -> Result<()> {
     );
 
     checkboxes[1].mock_single_click(PointerEventButton::Left);
+    let elements = category_filter.query_descendants().find_all();
+    for el in elements {
+        dbg!(el.type_name());
+        dbg!(el.accessible_label());
+    }
     assert!(
         category_filter
             .query_descendants()
