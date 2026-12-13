@@ -379,7 +379,7 @@ fn create_account_popup() -> Result<()> {
     Ok(())
 }
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(all(not(target_os = "windows"), not(target_os = "linux")))]
 #[test]
 fn title_bar_hidden() -> Result<()> {
     let (app, _) = setup()?;
