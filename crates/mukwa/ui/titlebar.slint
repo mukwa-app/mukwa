@@ -14,13 +14,11 @@ enum TitleBarButtonTheme {
 
 export component TitleBarButton {
     in-out property <TitleBarButtonTheme> theme;
-    // in property <length> size: 40px;
-    in property <length> size: layout.preferred-width;
+    in property <length> size: os == windows ? 40px : layout.preferred-width;
     in property <OperatingSystemType> os;
 
     width: size;
     height: self.width;
-    // height: Platform.os == windows ? 100% : self.width * 1%;
     accessible-enabled: true;
     accessible-role: button;
 
@@ -31,16 +29,19 @@ export component TitleBarButton {
 
     function background-color(button-theme: TitleBarButtonTheme) -> color {
         if button-theme == gnome {
-            return Colors.surface2;
+            return Colors.surface1;
         }
         return transparent;
     }
 
     function hover-background-color(button-theme: TitleBarButtonTheme) -> color {
-        if (button-theme == TitleBarButtonTheme.windows) {
+        if (button-theme == gnome) {
+            return Colors.surface2;
+        }
+        if (button-theme == windows) {
             return Colors.surface1;
         }
-        if (button-theme == TitleBarButtonTheme.windows-x) {
+        if (button-theme == windows-x) {
             return #e81120;
         }
         return transparent;
@@ -176,7 +177,7 @@ export component TitleBar inherits WindowMoveArea {
     callback closed();
 
     Rectangle {
-        background: Colors.scheme == light ? Colors.surface0 : Colors.page;
+        background: Colors.surface0;
     }
 
     TouchArea {
