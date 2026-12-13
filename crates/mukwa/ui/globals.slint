@@ -117,6 +117,9 @@ export global Api {
 
     callback set-maximized(bool) -> bool;
     callback minimize();
+    // Only for GNOME window buttons
+    in-out property <bool> show-maximize-icon: false;
+    in-out property <bool> show-minimize-icon: false;
 }
 
 export global TransactionState {

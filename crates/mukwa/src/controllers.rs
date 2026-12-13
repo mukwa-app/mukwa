@@ -22,7 +22,7 @@ pub fn bind_all(
     window: &MainWindow,
     service: &Service,
     settings: &SettingsStore,
-) -> crate::Result<()> {
+) -> anyhow::Result<()> {
     account::bind(window, service)?;
     calendar::bind(window);
     analytics::bind(window, service);
@@ -33,5 +33,5 @@ pub fn bind_all(
     category::bind(window, service)?;
     transaction::bind(window, service.clone())?;
     auto_update::bind(window)?;
-    Ok(())
+    anyhow::Ok(())
 }

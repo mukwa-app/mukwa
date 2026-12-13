@@ -5,6 +5,7 @@ import { Colors } from "colors.slint";
 import { PrimaryButton } from "widgets.slint";
 import { AutoUpdater } from "globals.slint";
 import { ProgressBar } from "widgets/progress-bar.slint";
+import { Api } from "globals.slint";
 
 enum TitleBarButtonTheme {
     windows,
@@ -128,7 +129,7 @@ component WindowButtons inherits HorizontalLayout {
     callback minimized();
     callback maximized();
 
-    TitleBarButton {
+    if Api.show-minimize-icon: TitleBarButton {
         os: os;
         theme: os == windows ? windows : gnome;
         accessible-label: @tr("Minimize window");
@@ -140,7 +141,7 @@ component WindowButtons inherits HorizontalLayout {
         }
     }
 
-    TitleBarButton {
+    if Api.show-maximize-icon: TitleBarButton {
         os: os;
         theme: os == windows ? windows : gnome;
         clicked => maximized();
