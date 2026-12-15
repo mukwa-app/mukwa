@@ -48,18 +48,16 @@ component ScrollBar {
         }
 
         pure function pointer-delta() -> length {
-            if direction == horizontal{
+            if direction == horizontal {
                 return self.mouse-x - self.saved-values.x;
             }
-
             self.mouse-y - self.saved-values.y
         }
 
         pure function scale-factor() -> float {
-            if direction == horizontal{
+            if direction == horizontal {
                 return (root.maximum / (root.width - thumb.width));
             }
-
             (root.maximum / (root.height - thumb.height))
         }
 
@@ -100,6 +98,7 @@ export component ScrollView {
     in-out property <length> content-x <=> flickable.content-x;
     in-out property <length> content-y <=> flickable.content-y;
     in-out property <length> content-height <=> flickable.content-height;
+    in-out property <length> content-width <=> flickable.content-width;
     in-out property <color> scrollbar-thumb-color: Colors.surface2;
     preferred-width: 100%;
     preferred-height: 100%;
