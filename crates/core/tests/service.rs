@@ -15,6 +15,28 @@ use rusqlite::{Connection, OptionalExtension};
 use uuid::Uuid;
 
 #[test]
+fn assign_money() -> crate::Result<()> {
+    let mut service = Service::open_in_memory()?;
+    let group = service.create_category_group("")?;
+    let category = service.create_category("", group.id)?;
+
+    let date = ZonedDateTime::now().date();
+    service.assign_money(category.id, Money::new(50), date.year_month())?;
+    let budgets = service.fetch_budgets()?;
+    assert_eq!(budgets.len(), 1);
+    assert_eq!(budgets[0].amount, Money::new(50));
+    assert_eq!(budgets[0].year, date.year() as i64);
+    assert_eq!(budgets[0].month, date.month() as i64);
+    assert_eq!(budgets[0].category_id, category.id);
+
+    service.assign_money(category.id, Money::new(500), date.year_month())?;
+    let budgets = service.fetch_budgets()?;
+    assert_eq!(budgets.len(), 1);
+    assert_eq!(budgets[0].amount, Money::new(500));
+    Ok(())
+}
+
+#[test]
 fn left_to_assign() -> Result<()> {
     let connection = create_test_db();
     let mut service = Service::new(connection);

@@ -3,6 +3,7 @@
 - Ready to budget now only includes transactions upto the current month. 
 - Added date format setting.
 - Added horizontal scrollbars to scrollable content.
+- Added quick assign popup.
 
 ## 0.4.2 - 2026-12-02
 

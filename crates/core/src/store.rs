@@ -162,12 +162,15 @@ impl Store for LocalStore {
     }
 
     fn assign_money(&mut self, id: Uuid, amount: Money, date: YearMonth) -> StoreResult<()> {
-        let sql =
-            "UPDATE budgets SET amount = ?1 WHERE category_id = ?2 AND month = ?3 AND year = ?4";
+        let sql = "INSERT INTO budgets(id,category_id,amount,month,year)
+            VALUES(?1,?2,?3,?4,?5)
+            ON CONFLICT (category_id,month,year)
+            DO UPDATE SET amount = excluded.amount";
         let mut stmt = self.connection.prepare_cached(sql)?;
         stmt.execute(params![
-            amount.inner(),
+            Uuid::now_v7().to_string(),
             id.to_string(),
+            amount.inner(),
             date.month(),
             date.year()
         ])?;
