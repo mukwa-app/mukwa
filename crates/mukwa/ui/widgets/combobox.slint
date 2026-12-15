@@ -62,10 +62,10 @@ component ComboBoxListItem {
 export component ComboBox {
     in-out property <string> label;
     in property <[ComboBoxItem]> options;
-    out property <int> current-index: 0;
+    out property <int> current-index: -1;
     in-out property <string> current-value: options[current-index].value;
     in property <bool> enabled: true;
-    out property <int> selected-index: -1;
+    out property <int> selected-index: current-index == -1 ? 0 :-1;
 
     callback changed(value: string);
     pure callback map-helper-text(value: string) -> string;
