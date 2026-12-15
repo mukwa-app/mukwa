@@ -14,13 +14,24 @@ component ScrollBar {
     in-out property <length> page-size;
     in-out property <length> value;
     in-out property <ScrollBarDirection> direction: vertical;
-    width: 6px;
 
     thumb := Rectangle {
         border-radius: 999px;
         background: thumb-color;
         y: (root.height - thumb.height) * (-root.value / root.maximum);
+        width: {
+            if direction == vertical {
+                return root.width;
+            }
+            if root.maximum <= 0phx {
+                return 0phx;
+            }
+            return max(min(32px,root.width),parent.width * (root.page-size / (root.maximum + root.page-size)));
+        }
         height: {
+            if direction == horizontal {
+                return root.height;
+            }
             if root.maximum <= 0phx {
                 return 0phx;
             }
@@ -95,18 +106,19 @@ export component ScrollView {
     flickable := Flickable {
         x: 0;
         y: 0;
-        width: parent.width - scollbar.width;
+        width: parent.width - vertical-scollbar.width;
         mouse-drag-pan-enabled: false;
-        content-y <=> scollbar.value;
+        content-y <=> vertical-scollbar.value;
         @children
     }
 
-    scollbar := ScrollBar {
+    vertical-scollbar := ScrollBar {
         x: flickable.x + flickable.width;
         y: flickable.y;
         thumb-color: scrollbar-thumb-color;
         height: flickable.height;
         maximum: flickable.content-height - flickable.height;
         page-size: flickable.height;
+        width: 6px;
     }
 }
