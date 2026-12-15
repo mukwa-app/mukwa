@@ -95,6 +95,7 @@ component AccountListItem inherits SidebarButton {
             text: @tr("Delete");
             clicked => {
                 AccountState.delete-account(account.id);
+                TransactionState.load-transactions();
                 parent.close();
             }
         }
