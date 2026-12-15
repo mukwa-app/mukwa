@@ -178,7 +178,7 @@ component CategoryGroupItem {
     callback category-selected(string);
 
     drop-area := DropArea {
-        can-drop(event) => event.proposed-action;
+        can-drop(event) => category-group.kind != credit-payment ? event.proposed-action : none;
         dropped(event) => {
             CategoryState.move-category(CategoryState.transfer-to-category(event.data), category-group.id);
             return event.proposed-action;
