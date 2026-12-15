@@ -81,6 +81,7 @@ component AccountListItem inherits SidebarButton {
     callback select-account(string);
 
     alignment: start;
+    accessible-id: account.id;
     selected: active-account-id == account.id;
 
     clicked => select-account(account.id);

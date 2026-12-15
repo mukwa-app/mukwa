@@ -38,6 +38,32 @@ enum Action {
     EditNote,
     CreateCategoryGroup,
     CreateCategory,
+    DeleteAccount,
+}
+
+fn delete_account(app: &MainWindow, rng: &mut Rng) {
+    let _span = trace_span!("DeleteAccount").entered();
+    let root_element = app.root_element();
+    let sidebar = root_element.find_by_type_name("Sidebar");
+
+    let accounts = sidebar.find_all_by_type_name("AccountListItem");
+    if accounts.is_empty() {
+        trace!("Returning as there are no accounts to select");
+        return;
+    }
+
+    let account = rng.choice(accounts).unwrap();
+    let account_id = account.accessible_id().unwrap();
+    account.mock_single_click(PointerEventButton::Right);
+    sidebar.find_by_accessible_label("Delete").click();
+    trace!("Deleted account");
+
+    let transaction_state: TransactionState = app.global();
+    for transaction in transaction_state.get_all_transactions().iter() {
+        if transaction.account_id == account_id || transaction.payee_id == account_id {
+            panic!("Deleted transactions still visible in the UI")
+        }
+    }
 }
 
 fn create_category(app: &MainWindow, rng: &mut Rng) {
@@ -419,6 +445,7 @@ impl TestRunner {
                 Action::EditNote => edit_note(&self.app, rng),
                 Action::CreateCategoryGroup => create_category_group(&self.app, rng),
                 Action::CreateCategory => create_category(&self.app, rng),
+                Action::DeleteAccount => delete_account(&self.app, rng),
             }
         }
     }
@@ -546,6 +573,7 @@ fn run(seed: u64, max_runs: u32) {
         Action::EditNote,
         Action::CreateCategoryGroup,
         Action::CreateCategory,
+        Action::DeleteAccount,
     ];
 
     // Pick a random subset of actions
