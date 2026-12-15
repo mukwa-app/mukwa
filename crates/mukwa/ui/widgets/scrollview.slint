@@ -43,6 +43,14 @@ component ScrollBar {
             self.mouse-y - self.saved-values.y
         }
 
+        pure function scale-factor() -> float {
+            if direction == horizontal{
+                return (root.maximum / (root.width - thumb.width));
+            }
+
+            (root.maximum / (root.height - thumb.height))
+        }
+
         pointer-event(event) => {
             if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
                 self.update-saved-values();
@@ -59,7 +67,7 @@ component ScrollBar {
             if (self.saved-values.maximum != root.maximum) {
                 self.update-saved-values();
             }
-            root.value = -max(0px,min(root.maximum,self.saved-values.pressed-value + (pointer-delta() * (root.maximum / (root.height - thumb.height)))));
+            root.value = -max(0px,min(root.maximum,self.saved-values.pressed-value + (pointer-delta() * scale-factor())));
         }
 
         scroll-event(event) => {
