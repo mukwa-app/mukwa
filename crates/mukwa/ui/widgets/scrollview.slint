@@ -18,7 +18,8 @@ component ScrollBar {
     thumb := Rectangle {
         border-radius: 999px;
         background: thumb-color;
-        y: (root.height - thumb.height) * (-root.value / root.maximum);
+        x: direction == vertical ? 0 : (root.width - thumb.width) * (-root.value / root.maximum);
+        y: direction == horizontal ? 0 : (root.height - thumb.height) * (-root.value / root.maximum);
         width: {
             if direction == vertical {
                 return root.width;
@@ -107,8 +108,10 @@ export component ScrollView {
         x: 0;
         y: 0;
         width: parent.width - vertical-scollbar.width;
+        height: parent.height - horizontal-scollbar.height;
         mouse-drag-pan-enabled: false;
         content-y <=> vertical-scollbar.value;
+        content-x <=> horizontal-scollbar.value;
         @children
     }
 
@@ -116,9 +119,20 @@ export component ScrollView {
         x: flickable.x + flickable.width;
         y: flickable.y;
         thumb-color: scrollbar-thumb-color;
+        width: 6px;
         height: flickable.height;
         maximum: flickable.content-height - flickable.height;
         page-size: flickable.height;
-        width: 6px;
+    }
+
+    horizontal-scollbar := ScrollBar {
+        x: flickable.x;
+        y: flickable.y + flickable.height;
+        thumb-color: scrollbar-thumb-color;
+        height: 6px;
+        width: flickable.width;
+        maximum: flickable.content-width - flickable.width;
+        page-size: flickable.width;
+        direction: horizontal;
     }
 }
