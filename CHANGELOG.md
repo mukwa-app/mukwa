@@ -4,6 +4,7 @@
 - Added date format setting.
 - Added horizontal scrollbars to scrollable content.
 - Added quick assign popup.
+- Fixed a bug where transactions of deleted accounts were still visible.
 
 ## 0.4.2 - 2026-12-02
 
