@@ -3,18 +3,36 @@
 
 import { Colors } from "../colors.slint";
 
+enum ScrollBarDirection {
+    horizontal,
+    vertical,
+}
+
 component ScrollBar {
     in-out property <color> thumb-color: Colors.surface0;
     in-out property <length> maximum;
     in-out property <length> page-size;
     in-out property <length> value;
-    width: 6px;
+    in-out property <ScrollBarDirection> direction: vertical;
 
     thumb := Rectangle {
         border-radius: 999px;
         background: thumb-color;
-        y: (root.height - thumb.height) * (-root.value / root.maximum);
+        x: direction == vertical ? 0 : (root.width - thumb.width) * (-root.value / root.maximum);
+        y: direction == horizontal ? 0 : (root.height - thumb.height) * (-root.value / root.maximum);
+        width: {
+            if direction == vertical {
+                return root.width;
+            }
+            if root.maximum <= 0phx {
+                return 0phx;
+            }
+            return max(min(32px,root.width),parent.width * (root.page-size / (root.maximum + root.page-size)));
+        }
         height: {
+            if direction == horizontal {
+                return root.height;
+            }
             if root.maximum <= 0phx {
                 return 0phx;
             }
@@ -27,6 +45,20 @@ component ScrollBar {
 
         function update-saved-values() {
             self.saved-values = { pressed-value: -root.value, maximum: root.maximum, x: self.mouse-x, y: self.mouse-y };
+        }
+
+        pure function pointer-delta() -> length {
+            if direction == horizontal {
+                return self.mouse-x - self.saved-values.x;
+            }
+            self.mouse-y - self.saved-values.y
+        }
+
+        pure function scale-factor() -> float {
+            if direction == horizontal {
+                return (root.maximum / (root.width - thumb.width));
+            }
+            (root.maximum / (root.height - thumb.height))
         }
 
         pointer-event(event) => {
@@ -45,12 +77,16 @@ component ScrollBar {
             if (self.saved-values.maximum != root.maximum) {
                 self.update-saved-values();
             }
-            root.value = -max(0px,min(root.maximum,self.saved-values.pressed-value + ((self.mouse-y - self.saved-values.y) * (root.maximum / (root.height - thumb.height)))));
+            root.value = -max(0px,min(root.maximum,self.saved-values.pressed-value + (pointer-delta() * scale-factor())));
         }
 
         scroll-event(event) => {
-            if (event.delta-y != 0) {
+            if (direction == vertical && event.delta-y != 0) {
                 root.value = max(-root.maximum, min(0px, root.value + event.delta-y));
+                return accept;
+            }
+            if (direction == horizontal && event.delta-x != 0) {
+                root.value = max(-root.maximum, min(0px, root.value + event.delta-x));
                 return accept;
             }
             reject
@@ -62,6 +98,7 @@ export component ScrollView {
     in-out property <length> content-x <=> flickable.content-x;
     in-out property <length> content-y <=> flickable.content-y;
     in-out property <length> content-height <=> flickable.content-height;
+    in-out property <length> content-width <=> flickable.content-width;
     in-out property <color> scrollbar-thumb-color: Colors.surface2;
     preferred-width: 100%;
     preferred-height: 100%;
@@ -69,18 +106,32 @@ export component ScrollView {
     flickable := Flickable {
         x: 0;
         y: 0;
-        width: parent.width - scollbar.width;
+        width: parent.width - vertical-scollbar.width;
+        height: parent.height - horizontal-scollbar.height;
         mouse-drag-pan-enabled: false;
-        content-y <=> scollbar.value;
+        content-y <=> vertical-scollbar.value;
+        content-x <=> horizontal-scollbar.value;
         @children
     }
 
-    scollbar := ScrollBar {
+    vertical-scollbar := ScrollBar {
         x: flickable.x + flickable.width;
         y: flickable.y;
         thumb-color: scrollbar-thumb-color;
+        width: 6px;
         height: flickable.height;
         maximum: flickable.content-height - flickable.height;
         page-size: flickable.height;
+    }
+
+    horizontal-scollbar := ScrollBar {
+        x: flickable.x;
+        y: flickable.y + flickable.height;
+        thumb-color: scrollbar-thumb-color;
+        height: 6px;
+        width: flickable.width;
+        maximum: flickable.content-width - flickable.width;
+        page-size: flickable.width;
+        direction: horizontal;
     }
 }
