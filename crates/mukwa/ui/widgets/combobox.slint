@@ -215,7 +215,7 @@ export component ComboBox {
                 padding: 12px;
                 spacing: 8px;
 
-                VerticalLayout {
+                if current-index != -1: VerticalLayout {
                     spacing: 4px;
                     alignment: start;
 
@@ -254,7 +254,7 @@ export component ComboBox {
                     spacing: 4px;
 
                     Text {
-                        text: @tr("Change selection");
+                        text: current-index != -1 ? @tr("Change selection") : @tr("Select an item");
                         color: Colors.textMuted;
                         font-size: FontSize.caption;
                     }
