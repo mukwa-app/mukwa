@@ -24,6 +24,7 @@ component ComboBoxListItem {
 
     Rectangle {
         border-radius: 4px;
+        background: background;
 
         states [
             hovered when inner-touch-area.has-hover: {
@@ -132,7 +133,7 @@ export component ComboBox {
         spacing: 8px;
         flex-direction: column;
         flex-wrap: no-wrap;
-        if label != "": Text {
+        if !label.is-empty: Text {
             text: label;
             color: Colors.textBody;
         }
@@ -204,7 +205,6 @@ export component ComboBox {
         }
 
         flickable := ScrollView {
-            // width: parent.width;
             max-height: 250px;
             content-height: content.preferred-height;
 
