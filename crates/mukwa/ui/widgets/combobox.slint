@@ -44,6 +44,7 @@ component ComboBoxListItem {
         cross-axis-alignment: center;
         alignment: option.helper-text.is-empty ? start : space-between;
         padding: 8px;
+        spacing: 16px;
 
         option-text := Text {
             text: option.text;
@@ -167,7 +168,9 @@ export component ComboBox {
     }
 
     popup := PopupWindow {
-        width: max(root.width,250px);
+        min-width: 200px;
+        max-width: 400px;
+        preferred-width: content.preferred-width;
         y: layout.height + 8px;
         height: min(content.preferred-height,250px);
         close-policy: close-on-click-outside;
