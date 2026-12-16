@@ -109,14 +109,12 @@ export component ComboBox {
     forward-focus: focus-scope;
     accessible-action-expand => self.open();
     accessible-action-set-value(value) => {
-        if !self.enabled{
+        if !self.enabled {
             return;
         }
-
         if options.find-index((option) => option.value == value) == -1 {
             return;
         }
-
         root.select(options.find-index((option) => option.value == value));
         changed(options[selected-index].value);
     }
