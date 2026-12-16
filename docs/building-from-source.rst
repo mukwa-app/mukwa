@@ -46,6 +46,7 @@ Building
 Now you can build Mukwa by running
 
 .. code-block:: bash
+
     cargo build --bin mukwa --release
 
 The mukwa.exe/mukwa binary will be in the target/release directory.

@@ -13,6 +13,11 @@ migrate:
 serve-docs:
     uv run sphinx-autobuild . _build/html
 
+# Build the user manual as a PDF
+[working-directory("docs")]
+build-pdf:
+    uv run sphinx-build -M simplepdf . _build
+
 # Run the app
 run:
     cargo run --bin mukwa
