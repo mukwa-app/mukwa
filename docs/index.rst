@@ -34,5 +34,6 @@ The simplest way to get Mukwa on Linux is on `Flathub`_.
    :maxdepth: 2
    :caption: Contents:
 
-   building-from-source
    accounts
+   transactions
+   building-from-source
