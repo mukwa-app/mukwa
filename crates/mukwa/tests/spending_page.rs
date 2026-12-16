@@ -66,20 +66,13 @@ fn assert_not_exists(handle: &ElementHandle, accessible_label: &str) {
 /// budget target.
 ///
 /// Only works if the `SpendingPageSideBar` is already open.
+#[track_caller]
 fn create_budget_target(app: &MainWindow, amount: Money) {
-    ElementHandle::find_by_accessible_label(app, "Create target")
-        .next()
-        .unwrap()
-        .mock_single_click(PointerEventButton::Left);
-    ElementHandle::find_by_element_type_name(app, "TextField")
-        .next()
-        .unwrap()
-        .mock_single_click(PointerEventButton::Left);
+    let root_element = app.root_element();
+    let sidebar = root_element.find_by_type_name("SpendingPageSideBar");
+    sidebar.find_by_accessible_label("Create target").click();
     i_slint_backend_testing::send_keyboard_string_sequence(app, &amount.to_string());
-    ElementHandle::find_by_accessible_label(app, "Save target")
-        .next()
-        .unwrap()
-        .mock_single_click(PointerEventButton::Left);
+    sidebar.find_by_accessible_label("Save target").click();
 }
 
 #[test]
@@ -330,7 +323,6 @@ fn close_sidebar() -> Result<()> {
 #[test]
 fn cancel_create_budget_target_form() -> Result<()> {
     let (app, _) = setup()?;
-    let window = app.window();
     let category_state: CategoryState = app.global();
     category_state.invoke_create_category_group(SharedString::new());
     let groups: Vec<_> = category_state.get_category_groups().iter().collect();
@@ -655,39 +647,23 @@ fn assign_button_reloads_left_to_budget() -> Result<()> {
     let groups: Vec<_> = category_state.get_category_groups().iter().collect();
     category_state.invoke_create_category(SharedString::from("Rent"), groups[1].id.clone());
 
-    ElementHandle::find_by_accessible_label(&app, "Spending")
-        .next()
-        .unwrap()
-        .mock_single_click(PointerEventButton::Left);
+    let root_element = app.root_element();
+    root_element.find_by_accessible_label("Spending").click();
 
     let formatter = CurrencyFormatter::with_currency(Currency::CAD);
 
-    let left_to_budget =
-        ElementHandle::find_by_element_id(&app, "SpendingPageBody::left-to-budget-amount")
-            .next()
-            .unwrap();
+    let left_to_budget = root_element.find_by_id("SpendingPageBody::left-to-budget-amount");
     assert_eq!(
         left_to_budget.accessible_label().unwrap(),
         formatter.format_money(Money::new(750))?
     );
 
-    ElementHandle::find_by_element_type_name(&app, "CategoryItem")
-        .next()
-        .unwrap()
-        .mock_single_click(PointerEventButton::Left);
-
-    let sidebar = ElementHandle::find_by_element_type_name(&app, "SpendingPageSideBar")
-        .next()
-        .unwrap();
+    root_element.find_by_type_name("CategoryItem").click();
 
     create_budget_target(&app, Money::new(500));
 
-    sidebar
-        .query_descendants()
-        .match_accessible_label("Assign")
-        .find_first()
-        .unwrap()
-        .mock_single_click(PointerEventButton::Left);
+    let sidebar = root_element.find_by_type_name("SpendingPageSideBar");
+    sidebar.find_by_accessible_label("Assign").click();
     assert_eq!(
         left_to_budget.accessible_label().unwrap(),
         formatter.format_money(Money::new(250))?

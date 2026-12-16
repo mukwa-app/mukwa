@@ -6,7 +6,7 @@
 use super::*;
 use i_slint_backend_testing::ElementHandle;
 use mukwa_core::create_test_db;
-use slint::{ToSharedString, language::PointerEventButton};
+use slint::{PhysicalSize, ToSharedString, language::PointerEventButton};
 
 pub trait ElementHandleExt {
     /// Simulates a single click (or touch tap) on the element at its center point with the
@@ -109,6 +109,8 @@ pub fn setup() -> anyhow::Result<(MainWindow, Service)> {
     i_slint_backend_testing::init_no_event_loop();
     let service = Service::new(create_test_db());
     let app = MainWindow::new().unwrap();
+    let window = app.window();
+    window.set_size(PhysicalSize::new(1500, 1500));
     let settings = SettingsStore::open_in_memory();
     controllers::bind_all(&app, &service, &settings)?;
     anyhow::Ok((app, service))
