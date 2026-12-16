@@ -5,7 +5,7 @@ def read_version() -> str:
         manifest = tomllib.load(file)
         return manifest["workspace"]["package"]["version"]
 
-copyright = '2026, Wakunguma Kalimukwa'
+copyright = 'This page is licensed under a CC-BY-SA 4.0 International License'
 author = 'Wakunguma Kalimukwa'
 release = read_version()
 project = 'Mukwa User Manual'
