@@ -10,8 +10,29 @@ use slint::{ComponentHandle, ToSharedString};
 use std::str::FromStr;
 use tracing::warn;
 
-pub fn bind(main_window: &ui::MainWindow) {
+pub fn bind(main_window: &ui::MainWindow) -> anyhow::Result<()> {
     let api = main_window.global::<ui::Api>();
+
+    #[cfg(target_os = "linux")]
+    if let Ok(desktop_env) = std::env::var("XDG_CURRENT_DESKTOP")
+        && desktop_env == "GNOME"
+    {
+        let output = std::process::Command::new("sh")
+            .args([
+                "-c",
+                "gsettings get org.gnome.desktop.wm.preferences button-layout",
+            ])
+            .output()?;
+
+        let button_layout = String::from_utf8(output.stdout)?;
+
+        if button_layout.contains("minimize") {
+            api.set_show_minimize_icon(true);
+        }
+        if button_layout.contains("maximize") {
+            api.set_show_maximize_icon(true);
+        }
+    }
 
     api.on_sub_money(|a, b| {
         let a = Money::from_str(&a);
@@ -132,4 +153,5 @@ pub fn bind(main_window: &ui::MainWindow) {
             .inner() as i32 // FIXME: this is lossy, and large amounts will be clipped, anything over ~2400
     });
     api.on_int_to_money(|value| Money::from_scaled(value.into()).to_shared_string());
+    anyhow::Ok(())
 }

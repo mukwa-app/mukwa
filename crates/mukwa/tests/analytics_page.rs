@@ -1,24 +1,29 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Wakunguma Kalimukwa
 
-use i_slint_backend_testing::ElementHandle;
+use i_slint_backend_testing::{ElementHandle, ElementRoot};
 use jiff::{ToSpan, ZonedDateTime, civil::date};
+use mukwa::testing::ElementHandleExt;
 use mukwa::ui::{
     AnalyticsApi, CategoryState, CreateTransactionOpts, MainWindow, Settings, TransactionState,
 };
 use mukwa_core::create_test_db;
 use mukwa_core::service::{Service, TransactionKind};
 use mukwa_core::{Currency, Money, fmt::CurrencyFormatter, service::AccountType};
+use slint::PhysicalSize;
 use slint::{ComponentHandle, Model, SharedString, ToSharedString, platform::PointerEventButton};
 
-use mukwa::{Result, SettingsStore, controllers};
+use anyhow::{Ok, Result};
+use mukwa::{SettingsStore, controllers};
 
-pub fn setup() -> crate::Result<(MainWindow, Service)> {
+pub fn setup() -> Result<(MainWindow, Service)> {
     i_slint_backend_testing::init_no_event_loop();
     let service = Service::new(create_test_db());
     let app = MainWindow::new().unwrap();
     let settings = SettingsStore::open_in_memory();
     controllers::bind_all(&app, &service, &settings)?;
+    let window = app.window();
+    window.set_size(PhysicalSize::new(1500, 1500));
     Ok((app, service))
 }
 
@@ -492,9 +497,10 @@ fn less_than_one_percent_label() -> Result<()> {
 #[test]
 fn category_filter_helper_text() -> Result<()> {
     let (app, service) = setup()?;
-    let category_state: CategoryState = app.global();
     service.create_account("", AccountType::Cash)?;
     let group = service.create_category_group("")?;
+
+    let category_state: CategoryState = app.global();
     category_state.invoke_create_category(
         "Entertainment".to_shared_string(),
         group.id.to_shared_string(),
@@ -503,24 +509,14 @@ fn category_filter_helper_text() -> Result<()> {
     category_state
         .invoke_create_category("Transport".to_shared_string(), group.id.to_shared_string());
 
-    ElementHandle::find_by_accessible_label(&app, "Analytics")
-        .next()
-        .unwrap()
-        .mock_single_click(PointerEventButton::Left);
+    let root_element = app.root_element();
+    root_element.find_by_accessible_label("Analytics").click();
 
-    let category_filter = ElementHandle::find_by_element_type_name(&app, "CategoryFilter")
-        .next()
-        .unwrap();
+    let category_filter = root_element.find_by_type_name("CategoryFilter");
+    category_filter.click();
 
-    category_filter.mock_single_click(PointerEventButton::Left);
-
-    let checkboxes = category_filter
-        .query_descendants()
-        .match_type_name("Checkbox")
-        .find_all();
-
+    let checkboxes = category_filter.find_all_by_type_name("Checkbox");
     assert_eq!(checkboxes.len(), 3);
-
     assert!(
         category_filter
             .query_descendants()
@@ -531,7 +527,7 @@ fn category_filter_helper_text() -> Result<()> {
             .is_some()
     );
 
-    checkboxes[0].mock_single_click(PointerEventButton::Left);
+    checkboxes[0].invoke_accessible_default_action();
     assert!(
         category_filter
             .query_descendants()
@@ -542,7 +538,7 @@ fn category_filter_helper_text() -> Result<()> {
             .is_some()
     );
 
-    checkboxes[1].mock_single_click(PointerEventButton::Left);
+    checkboxes[1].invoke_accessible_default_action();
     assert!(
         category_filter
             .query_descendants()
@@ -553,7 +549,7 @@ fn category_filter_helper_text() -> Result<()> {
             .is_some()
     );
 
-    checkboxes[2].mock_single_click(PointerEventButton::Left);
+    checkboxes[2].invoke_accessible_default_action();
     assert!(
         category_filter
             .query_descendants()

@@ -5,15 +5,21 @@ import { Colors } from "colors.slint";
 import { PrimaryButton } from "widgets.slint";
 import { AutoUpdater } from "globals.slint";
 import { ProgressBar } from "widgets/progress-bar.slint";
+import { Api } from "globals.slint";
 
-enum TitleBarButtonTheme { windows, windows-x }
+enum TitleBarButtonTheme {
+    windows,
+    windows-x,
+    gnome,
+}
 
 export component TitleBarButton {
     in-out property <TitleBarButtonTheme> theme;
-    in property <length> size: 40px;
+    in property <length> size: os == windows ? 40px : layout.preferred-width;
+    in property <OperatingSystemType> os;
 
     width: size;
-    height: 100%;
+    height: self.width;
     accessible-enabled: true;
     accessible-role: button;
 
@@ -23,14 +29,20 @@ export component TitleBarButton {
     }
 
     function background-color(button-theme: TitleBarButtonTheme) -> color {
+        if button-theme == gnome {
+            return Colors.surface1;
+        }
         return transparent;
     }
 
     function hover-background-color(button-theme: TitleBarButtonTheme) -> color {
-        if (button-theme == TitleBarButtonTheme.windows) {
+        if (button-theme == gnome) {
+            return Colors.surface2;
+        }
+        if (button-theme == windows) {
             return Colors.surface1;
         }
-        if (button-theme == TitleBarButtonTheme.windows-x) {
+        if (button-theme == windows-x) {
             return #e81120;
         }
         return transparent;
@@ -42,30 +54,131 @@ export component TitleBarButton {
 
     background := Rectangle {
         background: touch-area.has-hover ? hover-background-color(theme) : background-color(theme);
+        border-radius: theme == gnome ? 999px : 0px;
         animate background { duration: 250ms; }
     }
 
-    HorizontalLayout {
+    layout := HorizontalLayout {
         alignment: center;
         cross-axis-alignment: center;
+        padding: Platform.os == linux ? 2px : 0px;
         @children
     }
 
-    touch-area := TouchArea {
-        width: parent.width;
-        height: parent.height;
+    touch-area := TouchArea { }
+}
+
+component UpdateStatus inherits HorizontalLayout {
+    padding: 12px;
+    spacing: 12px;
+    alignment: end;
+    height: 100%;
+
+    if AutoUpdater.update-state == ready: PrimaryButton {
+        text: @tr("Update & Restart");
+        size: small;
+        clicked => AutoUpdater.update-and-restart();
+    }
+
+    if AutoUpdater.update-state == downloading: Text {
+        text: @tr("Downloading update");
+        color: Colors.textBody;
+    }
+
+    if AutoUpdater.update-state == downloading: ProgressBar {
+        width: 150px;
+        thumb-color: Colors.accent;
+        track-color: Colors.surface1;
+        progress: AutoUpdater.download-progress;
+    }
+}
+
+component WindowButtons inherits HorizontalLayout {
+    in property <OperatingSystemType> os;
+    in property <bool> window-maximized;
+    height: 100%;
+    cross-axis-alignment: os == linux ? center : start;
+    spacing: os == linux ? 8px : 0;
+
+    property <image> window-close-icon: {
+        if os == linux {
+            return @image-url("assets/icons/adwaita/window-close-symbolic.svg");
+        }
+        return @image-url("assets/icons/fluent/fluent_dismiss.svg");
+    };
+    property <image> window-maximize-icon: {
+        if os == linux {
+            return @image-url("assets/icons/adwaita/window-maximize-symbolic.svg");
+        }
+        return @image-url("assets/icons/fluent/fluent_square.svg");
+    };
+    property <image> window-restore-icon: {
+        if os == linux {
+            return @image-url("assets/icons/adwaita/window-restore-symbolic.svg");
+        }
+        return @image-url("assets/icons/fluent/fluent_square_multiple.svg");
+    };
+    property <image> window-minimize-icon: {
+        if os == linux {
+            return @image-url("assets/icons/adwaita/window-minimize-symbolic.svg");
+        }
+        return @image-url("assets/icons/fluent/fluent_subtract.svg");
+    };
+
+    callback closed();
+    callback minimized();
+    callback maximized();
+
+    if Api.show-minimize-icon: TitleBarButton {
+        os: os;
+        theme: os == windows ? windows : gnome;
+        accessible-label: @tr("Minimize window");
+        clicked => minimized();
+
+        Image {
+            source: window-minimize-icon;
+            colorize: Colors.textBody;
+        }
+    }
+
+    if Api.show-maximize-icon: TitleBarButton {
+        os: os;
+        theme: os == windows ? windows : gnome;
+        clicked => maximized();
+        accessible-label: @tr("Maximize window");
+
+        Image {
+            width: 16px;
+            height: 16px;
+            source: root.window-maximized ? window-restore-icon : window-maximize-icon;
+            colorize: Colors.textBody;
+        }
+    }
+
+    TitleBarButton {
+        os: os;
+        theme: os == windows ? windows-x : gnome;
+        clicked => closed();
+        accessible-label: @tr("Close window");
+
+        Image {
+            source: window-close-icon;
+            colorize: Colors.textBody;
+        }
     }
 }
 
 export component TitleBar inherits WindowMoveArea {
     in property <bool> window-maximized;
+    property <OperatingSystemType> os: Platform.os;
+    height: 40px;
+
     callback minimized();
     callback maximized();
     callback closed();
-    height: 40px;
 
     Rectangle {
-        background: Colors.scheme == light ? Colors.surface0 : Colors.page;
+        background: Colors.surface0;
     }
 
     TouchArea {
@@ -76,6 +189,7 @@ export component TitleBar inherits WindowMoveArea {
 
     HorizontalLayout {
         padding-left: 12px;
+        padding-right: os == linux ? 8px : 0;
         cross-axis-alignment: center;
         height: parent.height;
 
@@ -90,68 +204,14 @@ export component TitleBar inherits WindowMoveArea {
             alignment: end;
             height: 100%;
 
-            HorizontalLayout {
-                padding: 12px;
-                spacing: 12px;
-                alignment: end;
-                height: 100%;
+            UpdateStatus { }
 
-                if AutoUpdater.update-state == ready: PrimaryButton {
-                    text: @tr("Update & Restart");
-                    size: small;
-                    clicked => AutoUpdater.update-and-restart();
-                }
-
-                if AutoUpdater.update-state == downloading: Text {
-                    text: @tr("Downloading update");
-                    color: Colors.textBody;
-                }
-
-                if AutoUpdater.update-state == downloading: ProgressBar {
-                    width: 150px;
-                    thumb-color: Colors.accent;
-                    track-color: Colors.surface1;
-                    progress: AutoUpdater.download-progress;
-                }
-            }
-
-            HorizontalLayout {
-                height: 100%;
-
-                TitleBarButton {
-                    theme: windows;
-                    accessible-label: @tr("Minimize window");
-                    clicked => minimized();
-
-                    Image {
-                        source: @image-url("assets/fluent_subtract.svg");
-                        colorize: Colors.textBody;
-                    }
-                }
-
-                TitleBarButton {
-                    theme: windows;
-                    clicked => maximized();
-                    accessible-label: @tr("Maximize window");
-
-                    Image {
-                        width: 16px;
-                        height: 16px;
-                        source: root.window-maximized ? @image-url("assets/fluent_square_multiple.svg") : @image-url("assets/fluent_square.svg");
-                        colorize: Colors.textBody;
-                    }
-                }
-
-                TitleBarButton {
-                    theme: windows-x;
-                    clicked => closed();
-                    accessible-label: @tr("Close window");
-
-                    Image {
-                        source: @image-url("assets/fluent_dismiss.svg");
-                        colorize: Colors.textBody;
-                    }
-                }
+            WindowButtons {
+                os: os;
+                window-maximized: window-maximized;
+                closed() => root.closed();
+                maximized() => root.maximized();
+                minimized() => root.minimized();
             }
         }
     }
