@@ -32,8 +32,12 @@ The simplest way to get Mukwa on Linux is on `Flathub`_.
 
 .. toctree::
    :maxdepth: 2
-   :caption: Contents:
+   :caption: User Guide
 
-   accounts
-   transactions
+   accounting
+
+.. toctree::
+   :maxdepth: 2
+   :caption: Development
+
    building-from-source
