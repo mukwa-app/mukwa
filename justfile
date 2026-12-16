@@ -11,12 +11,12 @@ migrate:
 
 [working-directory("docs")]
 serve-docs:
-    uv run sphinx-autobuild . _build/html
+    uv run sphinx-autobuild manual dist/html
 
 # Build the user manual as a PDF
 [working-directory("docs")]
 build-pdf:
-    uv run sphinx-build -M simplepdf . _build
+    uv run sphinx-build -M simplepdf manual dist
 
 # Run the app
 run:
