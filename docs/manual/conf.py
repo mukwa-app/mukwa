@@ -1,7 +1,7 @@
 import tomllib
 
 def read_version() -> str:
-    with open("../Cargo.toml","rb") as file:
+    with open("../../Cargo.toml","rb") as file:
         manifest = tomllib.load(file)
         return manifest["workspace"]["package"]["version"]
 
