@@ -6,11 +6,14 @@ import { PrimaryButton } from "widgets.slint";
 import { AutoUpdater } from "globals.slint";
 import { ProgressBar } from "widgets/progress-bar.slint";
 import { Api } from "globals.slint";
+import { Settings } from "settings.slint";
 
 enum TitleBarButtonTheme {
     windows,
     windows-x,
     gnome,
+    kde,
+    kde-close,
 }
 
 export component TitleBarButton {
@@ -39,10 +42,16 @@ export component TitleBarButton {
         if (button-theme == gnome) {
             return Colors.surface2;
         }
+        if (button-theme == kde) {
+            return Settings.color-scheme == light ? black : white;
+        }
         if (button-theme == windows) {
             return Colors.surface1;
         }
         if (button-theme == windows-x) {
+            return #e81120;
+        }
+        if (button-theme == kde-close) {
             return #e81120;
         }
         return transparent;
@@ -54,7 +63,7 @@ export component TitleBarButton {
 
     background := Rectangle {
         background: touch-area.has-hover ? hover-background-color(theme) : background-color(theme);
-        border-radius: theme == gnome ? 999px : 0px;
+        border-radius: os == windows ? 0 : 999px;
         animate background { duration: 250ms; }
     }
 
@@ -95,43 +104,90 @@ component UpdateStatus inherits HorizontalLayout {
 
 component WindowButtons inherits HorizontalLayout {
     in property <OperatingSystemType> os;
+    in property <string> desktop-environment: Api.desktop-environment();
     in property <bool> window-maximized;
     height: 100%;
     cross-axis-alignment: os == linux ? center : start;
     spacing: os == linux ? 8px : 0;
 
     property <image> window-close-icon: {
-        if os == linux {
+        if os == linux && desktop-environment == "GNOME"{
             return @image-url("assets/icons/adwaita/window-close-symbolic.svg");
+        }
+        if os == linux{
+            return @image-url("assets/icons/breeze/window-close.svg");
         }
         return @image-url("assets/icons/fluent/fluent_dismiss.svg");
     };
     property <image> window-maximize-icon: {
-        if os == linux {
+        if os == linux && desktop-environment == "GNOME" {
             return @image-url("assets/icons/adwaita/window-maximize-symbolic.svg");
+        }
+        if os == linux {
+            return @image-url("assets/icons/breeze/window-maximize.svg");
         }
         return @image-url("assets/icons/fluent/fluent_square.svg");
     };
     property <image> window-restore-icon: {
-        if os == linux {
+        if os == linux && desktop-environment == "GNOME"{
             return @image-url("assets/icons/adwaita/window-restore-symbolic.svg");
+        }
+        if os == linux {
+            return @image-url("assets/icons/breeze/window-restore.svg");
         }
         return @image-url("assets/icons/fluent/fluent_square_multiple.svg");
     };
     property <image> window-minimize-icon: {
-        if os == linux {
+        if os == linux && desktop-environment == "GNOME" {
             return @image-url("assets/icons/adwaita/window-minimize-symbolic.svg");
         }
+        if os == linux {
+            return @image-url("assets/icons/breeze/window-minimize.svg");
+        }
         return @image-url("assets/icons/fluent/fluent_subtract.svg");
+    };
+    property <bool> show-minimize-icon: {
+        if os == linux && desktop-environment == "GNOME"{
+            return Api.show-minimize-icon;
+        }
+
+        return true;
+    };
+    property <bool> show-maximize-icon: {
+        if os == linux && desktop-environment == "GNOME"{
+            return Api.show-maximize-icon;
+        }
+
+        return true;
     };
 
     callback closed();
     callback minimized();
     callback maximized();
 
-    if Api.show-minimize-icon: TitleBarButton {
+    pure function button-theme() -> TitleBarButtonTheme {
+        if os == linux && desktop-environment == "GNOME" {
+            return gnome;
+        }
+        if os == linux {
+            return kde;
+        }
+        return windows;
+    }
+
+    pure function close-button-theme() -> TitleBarButtonTheme {
+        if os == linux && desktop-environment == "GNOME" {
+            return gnome;
+        }
+        if os == linux {
+            return kde-close;
+        }
+        return windows-x;
+    }
+
+    if show-minimize-icon: TitleBarButton {
         os: os;
-        theme: os == windows ? windows : gnome;
+        theme: button-theme();
         accessible-label: @tr("Minimize window");
         clicked => minimized();
 
@@ -141,9 +197,9 @@ component WindowButtons inherits HorizontalLayout {
         }
     }
 
-    if Api.show-maximize-icon: TitleBarButton {
+    if show-maximize-icon: TitleBarButton {
         os: os;
-        theme: os == windows ? windows : gnome;
+        theme: button-theme();
         clicked => maximized();
         accessible-label: @tr("Maximize window");
 
@@ -157,7 +213,7 @@ component WindowButtons inherits HorizontalLayout {
 
     TitleBarButton {
         os: os;
-        theme: os == windows ? windows-x : gnome;
+        theme: close-button-theme();
         clicked => closed();
         accessible-label: @tr("Close window");
 
