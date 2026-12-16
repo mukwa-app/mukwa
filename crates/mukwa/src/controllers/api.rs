@@ -43,6 +43,12 @@ pub fn bind(main_window: &ui::MainWindow) -> anyhow::Result<()> {
         (a.unwrap_or_default() - b.unwrap_or_default()).to_shared_string()
     });
 
+    api.on_desktop_environment(|| {
+        std::env::var("XDG_CURRENT_DESKTOP")
+            .unwrap_or_default()
+            .to_shared_string()
+    });
+
     api.on_add_money(|a, b| {
         let a = Money::from_str(&a);
         let b = Money::from_str(&b);
