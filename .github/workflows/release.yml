@@ -154,6 +154,7 @@ jobs:
       - bundle-tarball
       - bundle-windows
       - bundle-deb
+      - bundle-macos
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
