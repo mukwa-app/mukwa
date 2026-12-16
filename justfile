@@ -9,8 +9,9 @@ add-migration name:
 migrate:
     cargo run -p utils migrate up
 
+[working-directory("docs")]
 serve-docs:
-    sphinx-autobuild docs docs/_build/html --open-browser
+    uv run sphinx-autobuild . _build/html
 
 # Run the app
 run:
