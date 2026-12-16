@@ -108,6 +108,18 @@ export component ComboBox {
     accessible-value: current-value;
     forward-focus: focus-scope;
     accessible-action-expand => self.open();
+    accessible-action-set-value(value) => {
+        if !self.enabled{
+            return;
+        }
+
+        if options.find-index((option) => option.value == value) == -1 {
+            return;
+        }
+
+        root.select(options.find-index((option) => option.value == value));
+        changed(options[selected-index].value);
+    }
 
     focus-scope := FocusScope {
         enabled: root.enabled;
