@@ -7,6 +7,19 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
 jobs:
+  build-manual:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build manual
+        run: just build-pdf
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: mukwa-upload-manual
+          path: dist/simplepdf/*.pdf
   bundle-appimage:
     runs-on: ubuntu-latest
     permissions:
