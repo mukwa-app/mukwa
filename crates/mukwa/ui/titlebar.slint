@@ -111,10 +111,10 @@ component WindowButtons inherits HorizontalLayout {
     spacing: os == linux ? 8px : 0;
 
     property <image> window-close-icon: {
-        if os == linux && desktop-environment == "GNOME"{
+        if os == linux && desktop-environment == "GNOME" {
             return @image-url("assets/icons/adwaita/window-close-symbolic.svg");
         }
-        if os == linux{
+        if os == linux {
             return @image-url("assets/icons/breeze/window-close.svg");
         }
         return @image-url("assets/icons/fluent/fluent_dismiss.svg");
@@ -129,7 +129,7 @@ component WindowButtons inherits HorizontalLayout {
         return @image-url("assets/icons/fluent/fluent_square.svg");
     };
     property <image> window-restore-icon: {
-        if os == linux && desktop-environment == "GNOME"{
+        if os == linux && desktop-environment == "GNOME" {
             return @image-url("assets/icons/adwaita/window-restore-symbolic.svg");
         }
         if os == linux {
@@ -147,17 +147,15 @@ component WindowButtons inherits HorizontalLayout {
         return @image-url("assets/icons/fluent/fluent_subtract.svg");
     };
     property <bool> show-minimize-icon: {
-        if os == linux && desktop-environment == "GNOME"{
+        if os == linux && desktop-environment == "GNOME" {
             return Api.show-minimize-icon;
         }
-
         return true;
     };
     property <bool> show-maximize-icon: {
-        if os == linux && desktop-environment == "GNOME"{
+        if os == linux && desktop-environment == "GNOME" {
             return Api.show-maximize-icon;
         }
-
         return true;
     };
 
