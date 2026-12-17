@@ -9,6 +9,7 @@ include!(concat!(env!("OUT_DIR"), "/combobox.rs"));
 
 #[test]
 fn component_functions() {
+    i_slint_backend_testing::init_no_event_loop();
     let instance = TestCase::new().unwrap();
     assert_eq!(instance.get_combobox_b_current_index(), 1);
     assert_eq!(instance.get_combobox_b_selected_index(), -1);
@@ -41,6 +42,7 @@ fn component_functions() {
 
 #[test]
 fn accessibility() {
+    i_slint_backend_testing::init_no_event_loop();
     let instance = TestCase::new().unwrap();
     let root_element = instance.root_element();
     let combobox = root_element.find_by_id("TestCase::combobox");
@@ -57,6 +59,7 @@ fn accessibility() {
 
 #[test]
 fn keyboard_navigation() {
+    i_slint_backend_testing::init_no_event_loop();
     let instance = TestCase::new().unwrap();
     let root_element = instance.root_element();
     let combobox = root_element.find_by_id("TestCase::combobox");
@@ -87,6 +90,7 @@ fn keyboard_navigation() {
 
 #[test]
 fn select_out_of_bounds() {
+    i_slint_backend_testing::init_no_event_loop();
     let instance = TestCase::new().unwrap();
     instance.invoke_select(-5);
     assert_eq!(instance.get_combobox_selected_index(), 0);
@@ -99,6 +103,7 @@ fn select_out_of_bounds() {
 
 #[test]
 fn no_item_selected() {
+    i_slint_backend_testing::init_no_event_loop();
     let instance = TestCase::new().unwrap();
     assert_eq!(instance.get_combobox_current_index(), -1);
     let root_element = instance.root_element();
