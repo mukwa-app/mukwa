@@ -384,7 +384,7 @@ impl CategoryController {
         categories.sort_by_key(|a| a.id);
         category_groups.sort_by_key(|a| a.id);
 
-        let category_options: Vec<ui::ComboBoxItem> = categories
+        let _category_options: Vec<ui::ComboBoxItem> = categories
             .iter()
             .map(|c| ui::ComboBoxItem {
                 text: c.title.to_shared_string(),
@@ -409,10 +409,6 @@ impl CategoryController {
             .set_category_groups(ModelRc::new(VecModel::from(category_groups)));
         self.state
             .set_budgets(ModelRc::new(VecModel::from(budgets)));
-        // We can't map arrays in slint so we have to maintain duplicate arrays for comboboxes
-        // see <https://github.com/slint-ui/slint/issues/1328>
-        self.state
-            .set_category_options(ModelRc::new(VecModel::from(category_options)));
         self.state
             .set_current_month(ZonedDateTime::now().date().into());
         Ok(())
@@ -637,10 +633,6 @@ impl CategoryController {
             category_id: category.id,
         })?;
         self.state
-            .get_category_options()
-            .push_row(category.clone().into())
-            .map_err(|err| mukwa_core::Error::with_source(&err.to_string(), err))?;
-        self.state
             .get_categories()
             .push_row(category.into())
             .map_err(|err| mukwa_core::Error::with_source(&err.to_string(), err))?;
@@ -697,44 +689,26 @@ mod test {
         let service = Service::open_in_memory()?;
         let bills = service.create_category_group("Bills")?;
         let needs = service.create_category_group("Needs")?;
-        let groceries = service.create_category("Groceries", needs.id)?;
-        let water = service.create_category("Water", bills.id)?;
+        let _groceries = service.create_category("Groceries", needs.id)?;
+        let _water = service.create_category("Water", bills.id)?;
 
         i_slint_backend_testing::init_no_event_loop();
         let window = MainWindow::new().unwrap();
         CategoryController::bind(&window, &service)?;
 
         let category_state: CategoryState = window.global();
-        let category_options: Vec<_> = category_state.get_category_options().iter().collect();
         let categories: Vec<_> = category_state.get_categories().iter().collect();
         let category_groups: Vec<_> = category_state.get_category_groups().iter().collect();
 
-        assert_eq!(category_options.len(), 2);
         assert_eq!(category_groups.len(), 3); // Plus the default credit payments group
         assert_eq!(categories.len(), 2);
         assert_eq!(category_groups[1].title, "Bills");
         assert_eq!(category_groups[2].title, "Needs");
         assert_eq!(categories[1].title, "Water");
         assert_eq!(categories[0].title, "Groceries");
-        assert_eq!(category_options[1].text, "Water");
-        assert_eq!(category_options[1].value, water.id.to_shared_string());
-        assert_eq!(category_options[0].text, "Groceries");
-        assert_eq!(category_options[0].value, groceries.id.to_shared_string());
 
         let current_month = category_state.get_current_month();
         assert_eq!(current_month, ZonedDateTime::now().date().into());
-        Ok(())
-    }
-
-    #[test]
-    fn create_category_adds_to_combobox_list() -> crate::Result<()> {
-        let (service, category_state, _) = setup()?;
-        let group = service.create_category_group("")?;
-        category_state.invoke_create_category("Entertainment".into(), group.id.to_shared_string());
-        let combobox_options = category_state.get_category_options();
-        assert_eq!(combobox_options.iter().len(), 1);
-        let option = combobox_options.iter().next().unwrap();
-        assert_eq!(option.text, "Entertainment");
         Ok(())
     }
 
