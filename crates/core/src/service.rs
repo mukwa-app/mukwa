@@ -12,6 +12,8 @@ use std::path::Path;
 use std::rc::Rc;
 use uuid::Uuid;
 
+pub use crate::store::{Category, CategoryGroup};
+
 #[derive(Debug, Clone, PartialEq, PartialOrd, Ord, Eq, Default)]
 pub struct Account {
     pub id: Uuid,
@@ -72,26 +74,11 @@ pub enum CategoryKind {
     CreditPayment { account_id: Uuid },
 }
 
-#[derive(PartialOrd, PartialEq, Debug, Default, Clone)]
-pub struct Category {
-    pub id: Uuid,
-    pub title: String,
-    pub group_id: Uuid,
-    pub kind: CategoryKind,
-}
-
 #[derive(PartialOrd, PartialEq, Debug, Default, Clone, Copy)]
 pub enum GroupKind {
     #[default]
     Regular,
     CreditPayment,
-}
-
-#[derive(PartialOrd, PartialEq, Debug, Default, Clone)]
-pub struct CategoryGroup {
-    pub id: Uuid,
-    pub title: String,
-    pub kind: GroupKind,
 }
 
 #[derive(PartialOrd, PartialEq, Debug, Clone, Copy, Eq, Ord)]
@@ -173,27 +160,6 @@ impl<'a> TryFrom<&Row<'a>> for Category {
             id: Uuid::parse_str(&id)?,
             title: title.to_string(),
             group_id: Uuid::parse_str(&group_id)?,
-            kind,
-        })
-    }
-}
-
-impl<'a> TryFrom<&Row<'a>> for CategoryGroup {
-    type Error = Error;
-
-    fn try_from(value: &Row<'a>) -> Result<Self, Self::Error> {
-        let id: String = value.get("id")?;
-        let title: String = value.get("title")?;
-        let is_meta: bool = value.get("is_meta")?;
-        let kind = if is_meta {
-            GroupKind::CreditPayment
-        } else {
-            GroupKind::Regular
-        };
-
-        Ok(CategoryGroup {
-            id: Uuid::parse_str(&id)?,
-            title: title.to_string(),
             kind,
         })
     }
@@ -874,20 +840,6 @@ impl Service {
         Ok(total)
     }
 
-    /// Fetches all categories from the database.
-    pub fn fetch_categories(&self) -> crate::Result<Vec<Category>> {
-        let mut categories = vec![];
-        let connection = self.connection();
-        let sql = "SELECT * FROM categories";
-        let mut stmt = connection.prepare_cached(sql)?;
-        let rows = stmt.query_and_then([], |row| Category::try_from(row))?;
-
-        for row in rows {
-            categories.push(row?);
-        }
-        Ok(categories)
-    }
-
     /// Fetches all the categories in the category group.
     pub fn fetch_categories_in_group(&self, id: Uuid) -> crate::Result<Vec<Category>> {
         let mut categories = vec![];
@@ -902,18 +854,9 @@ impl Service {
         Ok(categories)
     }
 
-    /// Fetches all category groups from the database.
-    pub fn fetch_category_groups(&self) -> crate::Result<Vec<CategoryGroup>> {
-        let mut category_groups = vec![];
-        let connection = self.connection();
-        let sql = "SELECT * FROM category_groups";
-        let mut stmt = connection.prepare_cached(sql)?;
-        let rows = stmt.query_and_then([], |row| CategoryGroup::try_from(row))?;
-
-        for row in rows {
-            category_groups.push(row?);
-        }
-        Ok(category_groups)
+    /// Fetches all categories from the database.
+    pub fn fetch_categories(&self) -> crate::Result<Vec<CategoryGroup>> {
+        Ok(self.store.fetch_categories()?)
     }
 
     pub fn fetch_unconfirmed_transactions(&self) -> crate::Result<Vec<Uuid>> {
@@ -949,7 +892,7 @@ impl Service {
         let account = rows.next().unwrap()?;
 
         if account_type == AccountType::Credit {
-            let groups = self.fetch_category_groups()?;
+            let groups = self.fetch_categories()?;
             let credit_group = groups
                 .iter()
                 .find(|group| group.kind == GroupKind::CreditPayment)
@@ -1021,14 +964,11 @@ impl Service {
 
     /// Creates a new [`CategoryGroup`].
     pub fn create_category_group(&self, title: &str) -> crate::Result<CategoryGroup> {
-        let connection = self.connection();
+        let id = Uuid::now_v7();
         let sql = "INSERT INTO category_groups(id,title) VALUES(?1,?2) RETURNING *";
-        let mut stmt = connection.prepare_cached(sql)?;
-        let mut rows = stmt.query_and_then([&Uuid::now_v7().to_string(), title], |row| {
-            CategoryGroup::try_from(row)
-        })?;
-        let group = rows.next().unwrap()?;
-        Ok(group)
+        let mut stmt = self.connection.prepare_cached(sql)?;
+        stmt.execute([&id.to_string(), title])?;
+        self.get_category_group(id)
     }
 
     /// Creates a new [`Budget`].
@@ -1081,15 +1021,11 @@ impl Service {
     }
 
     /// Updates the category group title.
-    pub fn update_category_group(&self, id: Uuid, title: &str) -> crate::Result<CategoryGroup> {
-        let connection = self.connection();
-        let sql = "UPDATE category_groups SET title = ?1 WHERE id = ?2 RETURNING *";
-        let mut stmt = connection.prepare_cached(sql)?;
-        let mut rows = stmt.query_and_then([title, id.to_string().as_str()], |row| {
-            CategoryGroup::try_from(row)
-        })?;
-        let group = rows.next().unwrap()?;
-        Ok(group)
+    pub fn update_category_group(&self, id: Uuid, title: &str) -> crate::Result<()> {
+        let sql = "UPDATE category_groups SET title = ?1 WHERE id = ?2";
+        let mut stmt = self.connection.prepare_cached(sql)?;
+        stmt.execute([title, id.to_string().as_str()])?;
+        Ok(())
     }
 
     /// Assign money to a category.
@@ -1113,10 +1049,11 @@ impl Service {
     }
 
     pub fn get_category_group(&self, id: Uuid) -> crate::Result<CategoryGroup> {
-        let connection = self.connection();
-        let mut stmt = connection.prepare_cached("SELECT * FROM category_groups WHERE id = ?")?;
-        let mut rows = stmt.query_and_then([id.to_string()], |row| CategoryGroup::try_from(row))?;
-        rows.next().ok_or(Error::new("Category group not found"))?
+        let groups = self.store.fetch_categories()?;
+        groups
+            .into_iter()
+            .find(|g| g.id == id)
+            .ok_or(Error::new("Category group not found"))
     }
 
     pub fn get_category(&self, id: Uuid) -> crate::Result<Category> {
@@ -1422,13 +1359,11 @@ impl Service {
 
         let category = self.get_category(category_id)?;
         if let CategoryKind::CreditPayment { account_id } = category.kind {
-            let categories = self.fetch_categories()?;
+            let groups = self.fetch_categories()?;
+            let categories = groups.into_iter().flat_map(|g| g.categories);
             // TODO: how does this affect plain expenses without a category
             let transactions = self.fetch_transactions()?;
-            for c in categories
-                .iter()
-                .filter(|c| c.kind == CategoryKind::Regular)
-            {
+            for c in categories.filter(|c| c.kind == CategoryKind::Regular) {
                 let expenses: Money = transactions
                     .iter()
                     .filter(|t| t.sender_id == Some(account_id))
@@ -1481,7 +1416,7 @@ impl Service {
 
     pub fn available_to_spend_in_group(&self, id: Uuid, date: Date) -> crate::Result<Money> {
         let mut available = Money::ZERO;
-        let groups = self.fetch_category_groups()?;
+        let groups = self.fetch_categories()?;
         let group = groups
             .iter()
             .find(|g| g.id == id)
@@ -1495,17 +1430,18 @@ impl Service {
 
     /// Creates any missing credit account categories.
     pub fn check_credit_account_categories(&self) -> crate::Result<()> {
-        let groups = self.fetch_category_groups()?;
+        let groups = self.fetch_categories()?;
         let credit_group = groups
             .iter()
             .find(|group| group.kind == GroupKind::CreditPayment)
             .ok_or(Error::new("Credit payments group does not exist"))?;
+        let credit_group_id = credit_group.id;
 
         let accounts = self.fetch_accounts()?;
         let iter = accounts
             .iter()
             .filter(|account| account.account_type == AccountType::Credit);
-        let categories = self.fetch_categories()?;
+        let mut categories = groups.into_iter().flat_map(|g| g.categories);
 
         let connection = self.connection();
         let sql =
@@ -1514,7 +1450,6 @@ impl Service {
 
         for account in iter {
             let exists = categories
-                .iter()
                 .find(|c| {
                     c.kind
                         == CategoryKind::CreditPayment {
@@ -1529,7 +1464,7 @@ impl Service {
             let params = params![
                 Uuid::now_v7().to_string(),
                 account.name,
-                credit_group.id.to_string(),
+                credit_group_id.to_string(),
                 account.id.to_string()
             ];
             let mut rows = stmt.query_and_then(params, |row| Category::try_from(row))?;
@@ -1548,16 +1483,16 @@ mod test {
     #[test]
     fn create_missing_credit_categories() -> crate::Result<()> {
         let service = Service::open_in_memory()?;
-        let groups = service.fetch_category_groups()?;
+        let groups = service.fetch_categories()?;
         let credit_group = &groups[0];
         let credit_account = service.create_account("", AccountType::Credit)?;
         service.create_account("", AccountType::Cash)?;
         service.check_credit_account_categories()?;
 
-        let categories = service.fetch_categories()?;
-        assert_eq!(categories.len(), 1);
+        let groups = service.fetch_categories()?;
+        assert_eq!(groups[0].categories.len(), 1);
 
-        let category = &categories[0];
+        let category = &groups[0].categories[0];
         assert_eq!(category.group_id, credit_group.id);
         assert_eq!(
             category.kind,
