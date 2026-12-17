@@ -286,7 +286,7 @@ fn create_category_group() -> mukwa_core::Result<()> {
 #[test]
 fn cannot_delete_credit_payment_category_group() -> Result<()> {
     let service = Service::open_in_memory()?;
-    let groups = service.fetch_category_groups()?;
+    let groups = service.fetch_categories()?;
     assert_eq!(groups.len(), 1);
     let credit_payments = groups
         .iter()
@@ -299,7 +299,7 @@ fn cannot_delete_credit_payment_category_group() -> Result<()> {
         "The Credit payment category group cannot be deleted"
     );
 
-    let groups = service.fetch_category_groups()?;
+    let groups = service.fetch_categories()?;
     assert_eq!(groups.len(), 1);
     Ok(())
 }
@@ -310,9 +310,10 @@ fn cannot_delete_meta_category() -> Result<()> {
     service.create_account("", AccountType::Credit)?;
     service.check_credit_account_categories()?;
 
-    let categories = service.fetch_categories()?;
-    let category = categories
-        .iter()
+    let groups = service.fetch_categories()?;
+    let category = groups
+        .into_iter()
+        .flat_map(|g| g.categories)
         .find(|category| matches!(category.kind, CategoryKind::CreditPayment { .. }))
         .unwrap();
     let result = service.delete_category(category.id);
@@ -485,8 +486,8 @@ fn total_spent_credit_payments() -> Result<()> {
         .accounts(cash_account.id, credit_account.id)
         .submit()?;
     service.check_credit_account_categories()?;
-    let categories = service.fetch_categories()?;
-    let category = &categories[0];
+    let groups = service.fetch_categories()?;
+    let category = &groups[0].categories[0];
     let total = service.total_spent(category.id, ZonedDateTime::now().date())?;
     assert_eq!(total, Money::new(500));
     Ok(())
@@ -956,7 +957,10 @@ fn fetch_categories() -> mukwa_core::Result<()> {
     let c2 = service.create_category("", group.id)?;
     let c3 = service.create_category("", group.id)?;
 
-    let categories = service.fetch_categories()?;
+    let groups = service.fetch_categories()?;
+    assert_eq!(groups.len(), 2); // Plus the default credit payments group
+
+    let categories: Vec<_> = groups.into_iter().flat_map(|g| g.categories).collect();
     assert_eq!(categories.len(), 3);
     assert!(categories.contains(&c1));
     assert!(categories.contains(&c2));
@@ -971,7 +975,7 @@ fn fetch_category_groups() -> mukwa_core::Result<()> {
     let g2 = service.create_category_group("Wants")?;
     let g3 = service.create_category_group("Investments & Savings")?;
 
-    let category_groups = service.fetch_category_groups()?;
+    let category_groups = service.fetch_categories()?;
     assert!(category_groups.contains(&g1));
     assert!(category_groups.contains(&g2));
     assert!(category_groups.contains(&g3));
@@ -1156,11 +1160,11 @@ fn delete_category() -> mukwa_core::Result<()> {
 fn delete_category_group() -> mukwa_core::Result<()> {
     let service = Service::open_in_memory()?;
     let group = service.create_category_group("")?;
-    let groups = service.fetch_category_groups()?;
+    let groups = service.fetch_categories()?;
     assert!(groups.contains(&group));
 
     service.delete_category_group(group.id)?;
-    let groups = service.fetch_category_groups()?;
+    let groups = service.fetch_categories()?;
     assert!(!groups.contains(&group));
     Ok(())
 }
@@ -1174,7 +1178,8 @@ fn delete_category_group_deletes_categories_in_group() -> mukwa_core::Result<()>
     service.create_category("", group.id)?;
     service.delete_category_group(group.id)?;
 
-    let categories = service.fetch_categories()?;
+    let groups = service.fetch_categories()?;
+    let categories: Vec<_> = groups.into_iter().flat_map(|g| g.categories).collect();
     assert!(categories.is_empty());
     Ok(())
 }
@@ -1324,8 +1329,9 @@ fn credit_income_does_not_affect_available_to_spend() -> Result<()> {
         .account(account.id)
         .amount(Money::new(50))
         .submit()?;
-    let categories = service.fetch_categories()?;
-    let available = service.available_to_spend(categories[0].id, ZonedDateTime::now().date())?;
+    let groups = service.fetch_categories()?;
+    let available =
+        service.available_to_spend(groups[0].categories[0].id, ZonedDateTime::now().date())?;
     assert_eq!(available, Money::ZERO);
     Ok(())
 }
@@ -1349,9 +1355,9 @@ fn move_money_from_category_to_credit_category() -> Result<()> {
         .amount(Money::new(50))
         .submit()?;
 
-    let categories = service.fetch_categories()?;
+    let groups = service.fetch_categories()?;
+    let mut categories = groups.into_iter().flat_map(|g| g.categories);
     let credit_category = categories
-        .iter()
         .find(|c| matches!(c.kind, CategoryKind::CreditPayment { .. }))
         .unwrap();
 
@@ -1422,7 +1428,8 @@ fn available_to_spend_credit_categories() -> Result<()> {
                 .submit()?;
         }
 
-        let categories = service.fetch_categories()?;
+        let groups = service.fetch_categories()?;
+        let categories: Vec<_> = groups.into_iter().flat_map(|g| g.categories).collect();
         for (date, money) in case.budgets {
             service.create_budget(CreateBudgetOpts {
                 amount: Some(money),
@@ -1449,8 +1456,8 @@ fn available_to_spend_credit_categories() -> Result<()> {
                 .submit()?;
         }
 
-        let categories = service.fetch_categories()?;
-        let category = &categories[0];
+        let groups = service.fetch_categories()?;
+        let category = &groups[0].categories[0];
 
         let available = service.available_to_spend(category.id, case.expected.0)?;
         assert_eq!(available, case.expected.1);

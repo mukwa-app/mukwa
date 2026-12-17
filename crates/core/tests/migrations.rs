@@ -72,7 +72,7 @@ fn add_credit_payments_meta_group() -> Result<()> {
     migrator.migrate(&mut connection)?;
 
     let service = Service::new(connection);
-    let groups = service.fetch_category_groups()?;
+    let groups = service.fetch_categories()?;
     let group = &groups[0];
 
     assert_eq!(group.title, "Credit payments");

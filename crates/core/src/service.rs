@@ -578,7 +578,8 @@ impl Service {
     }
 
     pub fn fetch_or_init_budgets(&self, date: Date) -> crate::Result<Vec<Budget>> {
-        let categories = self.fetch_categories()?;
+        let groups = self.fetch_categories()?;
+        let categories: Vec<_> = groups.into_iter().flat_map(|g| g.categories).collect();
         let budgets = self.fetch_budgets_by_month(date)?;
 
         for category in categories {
@@ -965,7 +966,7 @@ impl Service {
     /// Creates a new [`CategoryGroup`].
     pub fn create_category_group(&self, title: &str) -> crate::Result<CategoryGroup> {
         let id = Uuid::now_v7();
-        let sql = "INSERT INTO category_groups(id,title) VALUES(?1,?2) RETURNING *";
+        let sql = "INSERT INTO category_groups(id,title) VALUES(?1,?2)";
         let mut stmt = self.connection.prepare_cached(sql)?;
         stmt.execute([&id.to_string(), title])?;
         self.get_category_group(id)
@@ -1510,12 +1511,12 @@ mod test {
         service.create_account("", AccountType::Credit)?;
         service.check_credit_account_categories()?;
 
-        let categories = service.fetch_categories()?;
-        assert_eq!(categories.len(), 2);
+        let groups = service.fetch_categories()?;
+        assert_eq!(groups[0].categories.len(), 2);
 
         service.check_credit_account_categories()?;
-        let categories = service.fetch_categories()?;
-        assert_eq!(categories.len(), 2);
+        let groups = service.fetch_categories()?;
+        assert_eq!(groups[0].categories.len(), 2);
         Ok(())
     }
 
