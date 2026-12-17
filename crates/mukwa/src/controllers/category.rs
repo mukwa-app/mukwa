@@ -379,10 +379,11 @@ impl CategoryController {
     }
 
     fn load_state(&self) -> crate::Result<()> {
-        let mut categories = self.service.fetch_categories()?;
-        let mut category_groups = self.service.fetch_category_groups()?;
-        categories.sort_by_key(|a| a.id);
+        let mut category_groups = self.service.fetch_categories()?;
         category_groups.sort_by_key(|a| a.id);
+        category_groups
+            .iter_mut()
+            .for_each(|group| group.categories.sort_by_key(|c| c.id));
 
         let category_options: Vec<ui::ComboBoxItem> = categories
             .iter()
@@ -419,15 +420,16 @@ impl CategoryController {
     }
 
     fn load_categories(&self) -> crate::Result<()> {
-        let categories: Vec<ui::Category> = self
-            .service
-            .fetch_categories()?
-            .iter()
-            .map(|c| c.into())
-            .collect();
-        self.state
-            .set_categories(ModelRc::new(Rc::new(VecModel::from(categories))));
-        Ok(())
+        // let categories: Vec<ui::Category> = self
+        //     .service
+        //     .fetch_categories()?
+        //     .iter()
+        //     .map(|c| c.into())
+        //     .collect();
+        // self.state
+        //     .set_categories(ModelRc::new(Rc::new(VecModel::from(categories))));
+        todo!()
+        // Ok(())
     }
 
     fn get_category_options(
@@ -456,7 +458,7 @@ impl CategoryController {
     fn load_category_groups(&self) -> crate::Result<()> {
         let groups: Vec<ui::CategoryGroup> = self
             .service
-            .fetch_category_groups()?
+            .fetch_categories()?
             .iter()
             .map(|c| c.into())
             .collect();
