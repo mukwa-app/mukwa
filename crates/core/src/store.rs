@@ -14,17 +14,16 @@ use uuid::Uuid;
 
 use crate::{
     Money, YearMonth,
-    service::{Account, AccountType, Transaction, TransactionKind},
+    service::{Account, AccountType, CategoryKind, GroupKind, Transaction, TransactionKind},
 };
 
 type StoreResult<T> = Result<T, StoreError>;
 
 /// Defines the interface for storing user data.
 pub trait Store {
-    /// Fetches all the accounts.
     fn fetch_accounts(&self) -> StoreResult<Vec<Account>>;
-    /// Fetches all the transactions.
     fn fetch_transactions(&self) -> StoreResult<Vec<Transaction>>;
+    fn fetch_categories(&self) -> StoreResult<Vec<CategoryGroup>>;
     /// Gets the monthly target amount for a category.
     fn budget_target(&self, category_id: Uuid) -> StoreResult<Option<Money>>;
 
@@ -161,6 +160,72 @@ impl Store for LocalStore {
         Ok(transactions)
     }
 
+    fn fetch_categories(&self) -> StoreResult<Vec<CategoryGroup>> {
+        let mut stmt = self.connection.prepare_cached("select * from categories")?;
+        let categories = stmt
+            .query_and_then([], |row| {
+                let id: String = row.get("id")?;
+                let id = Uuid::parse_str(&id)
+                    .map_err(|err| StoreError::with_source(ErrorKind::ParseError, err))?;
+
+                let group_id: String = row.get("group_id")?;
+                let group_id = Uuid::parse_str(&group_id)
+                    .map_err(|err| StoreError::with_source(ErrorKind::ParseError, err))?;
+
+                let title: String = row.get("title")?;
+                let account_id = row
+                    .get::<_, Option<String>>("account_id")?
+                    .map(|id| Uuid::parse_str(&id).unwrap());
+
+                let kind = match account_id {
+                    Some(id) => CategoryKind::CreditPayment { account_id: id },
+                    None => CategoryKind::Regular,
+                };
+                let category = Category {
+                    id,
+                    title,
+                    kind,
+                    group_id,
+                };
+                Ok::<_, StoreError>(category)
+            })?
+            .collect::<StoreResult<Vec<_>>>()?;
+
+        let mut stmt = self
+            .connection
+            .prepare_cached("select * from category_groups")?;
+        let groups = stmt
+            .query_and_then([], |row| {
+                let id: String = row.get("id")?;
+                let id = Uuid::parse_str(&id)
+                    .map_err(|err| StoreError::with_source(ErrorKind::ParseError, err))?;
+
+                let title: String = row.get("title")?;
+                let is_meta: bool = row.get("is_meta")?;
+                let kind = if is_meta {
+                    GroupKind::CreditPayment
+                } else {
+                    GroupKind::Regular
+                };
+
+                let categories: Vec<_> = categories
+                    .iter()
+                    .map(|c| c.clone())
+                    .filter(|c| c.group_id == id)
+                    .collect();
+                let group = CategoryGroup {
+                    id,
+                    title: title.to_string(),
+                    kind,
+                    categories,
+                };
+                Ok::<_, StoreError>(group)
+            })?
+            .collect::<StoreResult<Vec<_>>>()?;
+
+        Ok(groups)
+    }
+
     fn assign_money(&mut self, id: Uuid, amount: Money, date: YearMonth) -> StoreResult<()> {
         let sql = "INSERT INTO budgets(id,category_id,amount,month,year)
             VALUES(?1,?2,?3,?4,?5)
@@ -269,4 +334,20 @@ impl Display for StoreError {
             ErrorKind::ParseError => write!(f, "Failed to parse database row"),
         }
     }
+}
+
+#[derive(PartialOrd, PartialEq, Debug, Default, Clone)]
+pub struct CategoryGroup {
+    pub id: Uuid,
+    pub title: String,
+    pub kind: GroupKind,
+    pub categories: Vec<Category>,
+}
+
+#[derive(PartialOrd, PartialEq, Debug, Default, Clone)]
+pub struct Category {
+    pub id: Uuid,
+    pub title: String,
+    pub kind: CategoryKind,
+    pub group_id: Uuid,
 }
