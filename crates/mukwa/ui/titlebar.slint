@@ -20,6 +20,9 @@ export component TitleBarButton {
     in-out property <TitleBarButtonTheme> theme;
     in property <length> size: os == windows ? 40px : layout.preferred-width;
     in property <OperatingSystemType> os;
+    in property <image> image;
+    in property <color> text-color;
+    in property <color> text-hover-color: text-color;
 
     width: size;
     height: self.width;
@@ -43,7 +46,7 @@ export component TitleBarButton {
             return Colors.surface2;
         }
         if (button-theme == kde) {
-            return Settings.color-scheme == light ? black : white;
+            return Colors.surface2;
         }
         if (button-theme == windows) {
             return Colors.surface1;
@@ -61,6 +64,13 @@ export component TitleBarButton {
         return Colors.textBody;
     }
 
+    function hover-icon-color(button-theme: TitleBarButtonTheme) -> color {
+        if (button-theme == kde && Settings.color-scheme == light) {
+            return Colors.textBody;
+        }
+        return Colors.textBody;
+    }
+
     background := Rectangle {
         background: touch-area.has-hover ? hover-background-color(theme) : background-color(theme);
         border-radius: os == windows ? 0 : 999px;
@@ -71,7 +81,13 @@ export component TitleBarButton {
         alignment: center;
         cross-axis-alignment: center;
         padding: Platform.os == linux ? 2px : 0px;
-        @children
+
+        Image {
+            width: 16px;
+            height: 16px;
+            source: image;
+            colorize: touch-area.has-hover ? hover-icon-color(theme) : icon-color(theme);
+        }
     }
 
     touch-area := TouchArea { }
@@ -187,12 +203,8 @@ component WindowButtons inherits HorizontalLayout {
         os: os;
         theme: button-theme();
         accessible-label: @tr("Minimize window");
+        image: window-minimize-icon;
         clicked => minimized();
-
-        Image {
-            source: window-minimize-icon;
-            colorize: Colors.textBody;
-        }
     }
 
     if show-maximize-icon: TitleBarButton {
@@ -200,13 +212,7 @@ component WindowButtons inherits HorizontalLayout {
         theme: button-theme();
         clicked => maximized();
         accessible-label: @tr("Maximize window");
-
-        Image {
-            width: 16px;
-            height: 16px;
-            source: root.window-maximized ? window-restore-icon : window-maximize-icon;
-            colorize: Colors.textBody;
-        }
+        image: root.window-maximized ? window-restore-icon : window-maximize-icon;
     }
 
     TitleBarButton {
@@ -214,11 +220,7 @@ component WindowButtons inherits HorizontalLayout {
         theme: close-button-theme();
         clicked => closed();
         accessible-label: @tr("Close window");
-
-        Image {
-            source: window-close-icon;
-            colorize: Colors.textBody;
-        }
+        image: window-close-icon;
     }
 }
 
