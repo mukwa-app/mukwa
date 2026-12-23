@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Wakunguma Kalimukwa
 
 use mukwa_core::plot::bar::{BarGroup, GroupedBarChart};
-use proptest::property_test;
 use tiny_skia::{Color, Pixmap};
 
 #[should_panic]
@@ -48,4 +47,36 @@ fn draw_bar_chart() {
     chart.draw(&mut pixmap);
 
     pixmap.save_png("temp/bar-chart.png").unwrap();
+}
+
+#[test]
+fn draw_single_bar_group() {
+    let size = 250.0;
+    let groups = vec![BarGroup::from([10.0])];
+    let chart = GroupedBarChart::new(size, size, groups);
+
+    let mut pixmap = Pixmap::new(size as u32, size as u32).unwrap();
+    pixmap.fill(Color::WHITE);
+    chart.draw(&mut pixmap);
+
+    pixmap.save_png("temp/single-bar-chart.png").unwrap();
+}
+
+#[test]
+fn draw_empty_bar_groups() {
+    let size = 250.0;
+    let groups = vec![
+        BarGroup::from([10.0]),
+        BarGroup::from([]),
+        BarGroup::from([35.0, 15.0]),
+    ];
+    let chart = GroupedBarChart::new(size, size, groups);
+
+    let mut pixmap = Pixmap::new(size as u32, size as u32).unwrap();
+    pixmap.fill(Color::WHITE);
+    chart.draw(&mut pixmap);
+
+    pixmap
+        .save_png("temp/bar-chart-with-empty-group.png")
+        .unwrap();
 }
