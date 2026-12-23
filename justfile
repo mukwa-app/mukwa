@@ -9,6 +9,15 @@ add-migration name:
 migrate:
     cargo run -p utils migrate up
 
+[working-directory("docs")]
+serve-docs:
+    uv run sphinx-autobuild manual dist/html
+
+# Build the user manual as a PDF
+[working-directory("docs")]
+build-pdf:
+    uv run sphinx-build -M simplepdf manual dist
+
 # Run the app
 run:
     cargo run --bin mukwa
