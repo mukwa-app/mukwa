@@ -304,19 +304,18 @@ component Breakdown inherits Section {
         available := Text {
             text: State.format-money(left-to-spend,Settings.currency-code);
             color: Colors.textBody;
-
         }
     }
 
     HorizontalLayout {
         alignment: space-between;
 
-        left-over := Text {
+        Text {
             text: @tr("Left from previous months");
             color: Colors.textBody;
         }
 
-        Text {
+        left-over := Text {
             text: State.format-money(amount-left-over,Settings.currency-code);
             color: Colors.textBody;
         }
@@ -325,12 +324,12 @@ component Breakdown inherits Section {
     HorizontalLayout {
         alignment: space-between;
 
-        assigned-this-month := Text {
+        Text {
             text: @tr("Assigned this month");
             color: Colors.textBody;
         }
 
-        Text {
+        assigned-this-month := Text {
             text: State.format-money(Api.sub-money(left-to-spend, amount-left-over),Settings.currency-code);
             color: Colors.textBody;
         }

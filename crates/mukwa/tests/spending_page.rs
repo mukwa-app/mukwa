@@ -38,6 +38,14 @@ fn setup() -> Result<(MainWindow, Service)> {
 
 /// Asserts that an element with the accessible label exists.
 fn assert_exists(handle: &ElementHandle, accessible_label: &str) {
+    // TODO:
+    // To make this more generic without having to write extra function,
+    // this function could accept an Into<Parameter> that could be any
+    // one of the following
+    // - &str: For accessible labels
+    // - ElementId: For accessible ids
+    // - slint::AccessibleRole: For accessible roles
+
     let element = handle
         .query_descendants()
         .match_accessible_label(accessible_label)
@@ -1006,5 +1014,56 @@ fn move_money() -> anyhow::Result<()> {
     assert_eq!(category1_budget.amount, Money::new(50).to_shared_string());
     assert_eq!(category2_budget.amount, Money::new(20).to_shared_string());
 
+    anyhow::Ok(())
+}
+
+#[test]
+fn category_breakdown() -> anyhow::Result<()> {
+    let (app, mut service) = setup()?;
+    service.create_account("", AccountType::Cash)?;
+    service.create_income().amount(Money::new(500)).submit()?;
+    let group = service.create_category_group("")?;
+    let category = service.create_category("Groceries", group.id)?;
+
+    let month = ZonedDateTime::now().date().year_month();
+    service.assign_money(category.id, Money::new(10), month - 2.months())?;
+    service.assign_money(category.id, Money::new(70), month - 1.month())?;
+    service.assign_money(category.id, Money::new(100), month)?;
+
+    let category_state: CategoryState = app.global();
+    category_state.invoke_load_state();
+
+    let root_element = app.root_element();
+    root_element.find_by_accessible_label("Spending").click();
+    root_element
+        .find_by_accessible_id(&category.id.to_string())
+        .click();
+
+    let breakdown = root_element.find_by_type_name("Breakdown");
+
+    assert_exists(&breakdown, "Available");
+    assert_exists(&breakdown, "Left from previous months");
+    assert_exists(&breakdown, "Assigned this month");
+
+    let available = breakdown.find_by_id("Breakdown::available");
+    let left_over = breakdown.find_by_id("Breakdown::left-over");
+    let assigned_this_month = breakdown.find_by_id("Breakdown::assigned-this-month");
+
+    let settings: Settings = app.global();
+    settings.set_currency_code("CAD".to_shared_string());
+    let formatter = CurrencyFormatter::with_currency(Currency::CAD);
+
+    assert_eq!(
+        available.accessible_label().unwrap(),
+        formatter.format_money(Money::new(180))?
+    );
+    assert_eq!(
+        left_over.accessible_label().unwrap(),
+        formatter.format_money(Money::new(80))?
+    );
+    assert_eq!(
+        assigned_this_month.accessible_label().unwrap(),
+        formatter.format_money(Money::new(100))?
+    );
     anyhow::Ok(())
 }
