@@ -24,4 +24,4 @@ Welcome to Mukwa's documentation!
    :maxdepth: 2
    :caption: Development
 
-   building-from-source
+   Contributing <contributing/index>
