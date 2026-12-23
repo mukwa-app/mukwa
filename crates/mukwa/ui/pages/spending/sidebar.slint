@@ -21,6 +21,21 @@ import { Settings } from "../../settings.slint";
 import { Icons } from "../../icons.slint";
 import { FontSize } from "../../theme.slint";
 
+component Section {
+    Rectangle {
+        border-radius: 12px;
+        background: Colors.page;
+    }
+
+    VerticalLayout {
+        spacing: 8px;
+        padding: 16px;
+        alignment: start;
+
+        @children
+    }
+}
+
 component EditBudgetTarget inherits VerticalLayout {
     spacing: 12px;
     callback cancel();
@@ -86,26 +101,19 @@ component CreateBudgetTarget inherits VerticalLayout {
     }
 }
 
-component QuickAssign inherits Rectangle {
+component QuickAssign inherits Section {
     in property <Category> category;
-    border-radius: 12px;
-    background: Colors.page;
 
-    VerticalLayout {
-        padding: 12px;
-        spacing: 8px;
+    Text {
+        text: @tr("Quick Assign");
+        color: Colors.textBody;
+        font-weight: FontWeight.semi-bold;
+    }
 
-        Text {
-            text: @tr("Quick Assign");
-            color: Colors.textBody;
-            font-weight: FontWeight.semi-bold;
-        }
-
-        button := PrimaryButton {
-            theme: neutral;
-            text: @tr("Move money");
-            clicked => popup.show();
-        }
+    button := PrimaryButton {
+        theme: neutral;
+        text: @tr("Move money");
+        clicked => popup.show();
     }
 
     popup := Popup {
@@ -151,15 +159,13 @@ component QuickAssign inherits Rectangle {
     }
 }
 
-component BudgetTarget inherits Rectangle {
+component BudgetTarget inherits Section {
     in property <Category> category;
     property <Budget> budget: CategoryState.get-budget(category.id, CategoryState.current-month);
     property <bool> form-active: false;
     property <bool> is-editing: false;
     property <bool> has-target: CategoryState.has-budget-target(category.id);
     property <string> target: CategoryState.get-budget-target(category.id);
-    border-radius: 12px;
-    background: Colors.page;
     callback assigned();
 
     changed category => {
@@ -167,161 +173,159 @@ component BudgetTarget inherits Rectangle {
         target = CategoryState.get-budget-target(category.id);
     }
 
-    VerticalLayout {
+    HorizontalLayout {
+        alignment: space-between;
+
+        Text {
+            text: @tr("Target");
+            color: Colors.textBody;
+            font-weight: FontWeight.semi-bold;
+        }
+
+        if has-target: Text {
+            text: State.format-money(target, Settings.currency-code);
+            color: Colors.textBody;
+            font-weight: FontWeight.semi-bold;
+        }
+    }
+
+    if !has-target && !form-active: VerticalLayout {
         spacing: 8px;
-        padding: 16px;
         alignment: start;
 
-        HorizontalLayout {
-            alignment: space-between;
-
-            Text {
-                text: @tr("Target");
-                color: Colors.textBody;
-                font-weight: FontWeight.semi-bold;
-            }
-
-            if has-target: Text {
-                text: State.format-money(target, Settings.currency-code);
-                color: Colors.textBody;
-                font-weight: FontWeight.semi-bold;
-            }
+        Text {
+            text: @tr("A budget target is an estimate of how much you want to assign to a category each month.");
+            wrap: word-wrap;
+            color: Colors.textMuted;
         }
 
-        if !has-target && !form-active: VerticalLayout {
-            spacing: 8px;
-            alignment: start;
-
-            Text {
-                text: @tr("A budget target is an estimate of how much you want to assign to a category each month.");
-                wrap: word-wrap;
-                color: Colors.textMuted;
+        PrimaryButton {
+            text: @tr("Create target");
+            clicked => {
+                form-active = true;
             }
+        }
+    }
+
+    if has-target && !is-editing: VerticalLayout {
+        alignment: start;
+        spacing: 8px;
+        property <int> difference: Api.money-to-int(target) - Api.money-to-int(budget.amount);
+
+        Text {
+            text: {
+                if difference <= 0 {
+                    return "You've reached your target.";
+                }
+                return "Assigned " + State.format-money(budget.amount, Settings.currency-code) + " of " + State.format-money(target,Settings.currency-code);
+            };
+            color: Colors.textBody;
+        }
+
+        ProgressBar {
+            progress: Api.money-to-float(budget.amount) / Api.money-to-float(target);
+        }
+
+        if difference > 0: Text {
+            text: "Assign " + State.format-money(Api.int-to-money(difference), Settings.currency-code) + " more to reach your target.";
+            color: Colors.textMuted;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
 
             PrimaryButton {
-                text: @tr("Create target");
+                text: @tr("Assign");
+                theme: neutral;
                 clicked => {
-                    form-active = true;
+                    CategoryState.assign-money(category.id, CategoryState.get-budget-target(category.id),CategoryState.current-month);
+                    assigned();
+                }
+            }
+
+            IconButton {
+                icon: Icons.pen;
+                theme: neutral;
+                accessible-label: @tr("Edit target");
+                clicked => {
+                    is-editing = true;
                 }
             }
         }
+    }
 
-        if has-target && !is-editing: VerticalLayout {
-            alignment: start;
-            spacing: 8px;
-            property <int> difference: Api.money-to-int(target) - Api.money-to-int(budget.amount);
-
-            Text {
-                text: {
-                    if difference <= 0 {
-                        return "You've reached your target.";
-                    }
-                    return "Assigned " + State.format-money(budget.amount, Settings.currency-code) + " of " + State.format-money(target,Settings.currency-code);
-                };
-                color: Colors.textBody;
-            }
-
-            ProgressBar {
-                progress: Api.money-to-float(budget.amount) / Api.money-to-float(target);
-            }
-
-            if difference > 0: Text {
-                text: "Assign " + State.format-money(Api.int-to-money(difference), Settings.currency-code) + " more to reach your target.";
-                color: Colors.textMuted;
-                wrap: word-wrap;
-            }
-
-            HorizontalLayout {
-                spacing: 8px;
-
-                PrimaryButton {
-                    text: @tr("Assign");
-                    theme: neutral;
-                    clicked => {
-                        CategoryState.assign-money(category.id, CategoryState.get-budget-target(category.id),CategoryState.current-month);
-                        assigned();
-                    }
-                }
-
-                IconButton {
-                    icon: Icons.pen;
-                    theme: neutral;
-                    accessible-label: @tr("Edit target");
-                    clicked => {
-                        is-editing = true;
-                    }
-                }
-            }
+    if is-editing: EditBudgetTarget {
+        cancel => {
+            is-editing = false;
         }
-
-        if is-editing: EditBudgetTarget {
-            cancel => {
-                is-editing = false;
-            }
-            submit(value) => {
-                CategoryState.set-budget-target(category.id, value);
-                target = CategoryState.get-budget-target(category.id);
-                has-target = CategoryState.has-budget-target(category.id);
-                is-editing = false;
-            }
-            delete => {
-                CategoryState.delete-budget-target(category.id);
-                is-editing = false;
-                has-target = false;
-            }
+        submit(value) => {
+            CategoryState.set-budget-target(category.id, value);
+            target = CategoryState.get-budget-target(category.id);
+            has-target = CategoryState.has-budget-target(category.id);
+            is-editing = false;
         }
+        delete => {
+            CategoryState.delete-budget-target(category.id);
+            is-editing = false;
+            has-target = false;
+        }
+    }
 
-        if form-active: CreateBudgetTarget {
-            cancel => {
-                form-active = false;
-            }
-            submit(value) => {
-                CategoryState.set-budget-target(category.id, value);
-                target = CategoryState.get-budget-target(category.id);
-                has-target = CategoryState.has-budget-target(category.id);
-                form-active = false;
-            }
+    if form-active: CreateBudgetTarget {
+        cancel => {
+            form-active = false;
+        }
+        submit(value) => {
+            CategoryState.set-budget-target(category.id, value);
+            target = CategoryState.get-budget-target(category.id);
+            has-target = CategoryState.has-budget-target(category.id);
+            form-active = false;
         }
     }
 }
 
-component Breakdown {
-
-    VerticalLayout {
-        spacing: 12px;
+component Breakdown inherits Section {
+    HorizontalLayout {
+        alignment: space-between;
 
         Text {
-            text: @tr("Breakdown");
+            text: @tr("Available");
             color: Colors.textBody;
-            font-weight: FontWeight.medium;
+            font-weight: FontWeight.semi-bold;
         }
 
-        HorizontalLayout {
-            alignment: space-between;
+        Text {
+            text: @tr("0.00");
+            color: Colors.textBody;
+        }
+    }
 
-            Text {
-                text: @tr("Left from previous months");
-                color: Colors.textBody;
-            }
+    HorizontalLayout {
+        alignment: space-between;
 
-            Text {
-                text: @tr("0.00");
-                color: Colors.textBody;
-            }
+        Text {
+            text: @tr("Left from previous months");
+            color: Colors.textBody;
         }
 
-        HorizontalLayout {
-            alignment: space-between;
+        Text {
+            text: @tr("0.00");
+            color: Colors.textBody;
+        }
+    }
 
-            Text {
-                text: @tr("Assigned this month");
-                color: Colors.textBody;
-            }
+    HorizontalLayout {
+        alignment: space-between;
 
-            Text {
-                text: @tr("0.00");
-                color: Colors.textBody;
-            }
+        Text {
+            text: @tr("Assigned this month");
+            color: Colors.textBody;
+        }
+
+        Text {
+            text: @tr("0.00");
+            color: Colors.textBody;
         }
     }
 }
