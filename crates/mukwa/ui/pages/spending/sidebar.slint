@@ -19,6 +19,7 @@ import {
 } from "../../widgets.slint";
 import { Settings } from "../../settings.slint";
 import { Icons } from "../../icons.slint";
+import { FontSize } from "../../theme.slint";
 
 component EditBudgetTarget inherits VerticalLayout {
     spacing: 12px;
@@ -284,6 +285,47 @@ component BudgetTarget inherits Rectangle {
     }
 }
 
+component Breakdown {
+
+    VerticalLayout {
+        spacing: 12px;
+
+        Text {
+            text: @tr("Breakdown");
+            color: Colors.textBody;
+            font-weight: FontWeight.medium;
+        }
+
+        HorizontalLayout {
+            alignment: space-between;
+
+            Text {
+                text: @tr("Left from previous months");
+                color: Colors.textBody;
+            }
+
+            Text {
+                text: @tr("0.00");
+                color: Colors.textBody;
+            }
+        }
+
+        HorizontalLayout {
+            alignment: space-between;
+
+            Text {
+                text: @tr("Assigned this month");
+                color: Colors.textBody;
+            }
+
+            Text {
+                text: @tr("0.00");
+                color: Colors.textBody;
+            }
+        }
+    }
+}
+
 export component SpendingPageSideBar inherits Rectangle {
     in property <Category> category;
     background: Colors.surface0;
@@ -309,6 +351,8 @@ export component SpendingPageSideBar inherits Rectangle {
                 clicked => closed();
             }
         }
+
+        Breakdown { }
 
         BudgetTarget {
             category: category;
