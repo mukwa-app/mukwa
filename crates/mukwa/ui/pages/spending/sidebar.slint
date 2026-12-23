@@ -309,9 +309,11 @@ component Breakdown inherits Section {
 
     HorizontalLayout {
         alignment: space-between;
+        spacing: 8px;
 
         Text {
             text: @tr("Left from previous months");
+            wrap: word-wrap;
             color: Colors.textBody;
         }
 
@@ -330,7 +332,7 @@ component Breakdown inherits Section {
         }
 
         assigned-this-month := Text {
-            text: State.format-money(Api.sub-money(left-to-spend, amount-left-over),Settings.currency-code);
+            text: State.format-money(Api.sub-money(CategoryState.total-assigned(category.id, current-month), CategoryState.total-assigned(category.id, CalendarState.decrement-month(current-month))),Settings.currency-code);
             color: Colors.textBody;
         }
     }

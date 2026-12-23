@@ -1030,6 +1030,13 @@ fn category_breakdown() -> anyhow::Result<()> {
     service.assign_money(category.id, Money::new(70), month - 1.month())?;
     service.assign_money(category.id, Money::new(100), month)?;
 
+    service
+        .create_expense()
+        .category(category.id)
+        .amount(Money::new(50))
+        .date(month.into())
+        .submit()?;
+
     let category_state: CategoryState = app.global();
     category_state.invoke_load_state();
 
@@ -1055,7 +1062,7 @@ fn category_breakdown() -> anyhow::Result<()> {
 
     assert_eq!(
         available.accessible_label().unwrap(),
-        formatter.format_money(Money::new(180))?
+        formatter.format_money(Money::new(130))?
     );
     assert_eq!(
         left_over.accessible_label().unwrap(),
