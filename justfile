@@ -29,5 +29,13 @@ simulacrum:
 lint:
     cargo clippy --all-targets
 
+# Format Rust and Slint code
+format:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    shopt -s globstar nullglob
+    cargo fmt
+    slint-lsp format crates/**/*.slint tests/**/*.slint --inline
+
 bundle-windows:
     scripts/bundle-windows.ps1
