@@ -20,6 +20,7 @@ import {
 import { Settings } from "../../settings.slint";
 import { Icons } from "../../icons.slint";
 import { FontSize } from "../../theme.slint";
+import { Date, CalendarState } from "../../widgets/calendar.slint";
 
 component Section {
     Rectangle {
@@ -286,6 +287,11 @@ component BudgetTarget inherits Section {
 }
 
 component Breakdown inherits Section {
+    in property <Category> category;
+    property <Date> current-month: CategoryState.current-month;
+    property <string> left-to-spend: CategoryState.left-to-spend(category.id,current-month);
+    property <string> amount-left-over: CategoryState.left-to-spend(category.id,CalendarState.decrement-month(current-month));
+
     HorizontalLayout {
         alignment: space-between;
 
@@ -295,22 +301,23 @@ component Breakdown inherits Section {
             font-weight: FontWeight.semi-bold;
         }
 
-        Text {
-            text: @tr("0.00");
+        available := Text {
+            text: State.format-money(left-to-spend,Settings.currency-code);
             color: Colors.textBody;
+
         }
     }
 
     HorizontalLayout {
         alignment: space-between;
 
-        Text {
+        left-over := Text {
             text: @tr("Left from previous months");
             color: Colors.textBody;
         }
 
         Text {
-            text: @tr("0.00");
+            text: State.format-money(amount-left-over,Settings.currency-code);
             color: Colors.textBody;
         }
     }
@@ -318,13 +325,13 @@ component Breakdown inherits Section {
     HorizontalLayout {
         alignment: space-between;
 
-        Text {
+        assigned-this-month := Text {
             text: @tr("Assigned this month");
             color: Colors.textBody;
         }
 
         Text {
-            text: @tr("0.00");
+            text: State.format-money(Api.sub-money(left-to-spend, amount-left-over),Settings.currency-code);
             color: Colors.textBody;
         }
     }
@@ -356,7 +363,9 @@ export component SpendingPageSideBar inherits Rectangle {
             }
         }
 
-        Breakdown { }
+        Breakdown {
+            category: category;
+        }
 
         BudgetTarget {
             category: category;
