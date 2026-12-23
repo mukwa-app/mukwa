@@ -3,6 +3,7 @@
 
 use tiny_skia::{Color, FillRule, Paint, PathBuilder, Pixmap, Transform};
 
+#[derive(Clone, Debug)]
 pub struct GroupedBarChart {
     pub x: f32,
     pub y: f32,
@@ -44,9 +45,9 @@ impl GroupedBarChart {
         // Split into n slots and give 80% to the bar and 20% to the spacing
         let slot_width = self.width / self.groups.len() as f32;
         let group_width = slot_width * 0.8;
-        let spacing = slot_width * 0.2;
+        let padding = (slot_width - group_width) * 0.5;
 
-        let mut x_offset = self.x;
+        let mut x_offset = self.x + padding;
 
         let max_value = self
             .groups
@@ -66,8 +67,8 @@ impl GroupedBarChart {
 
             let inner_slot_width = group_width / group.series.len() as f32;
             let bar_width = inner_slot_width * 0.8;
-            let inner_spacing = inner_slot_width * 0.2;
-
+            // let inner_spacing = inner_slot_width * 0.2;
+            let inner_padding = (inner_slot_width - bar_width) * 0.5;
             let mut segments = vec![];
             for item in &group.series {
                 // Negative values are not supported
@@ -75,6 +76,7 @@ impl GroupedBarChart {
 
                 let height = map_value(*item, input_range, output_range);
                 let y = self.y + self.height - height;
+                x_offset += inner_padding;
                 let segment = BarChartSegment {
                     x: x_offset,
                     y,
@@ -83,14 +85,16 @@ impl GroupedBarChart {
                     value: *item,
                 };
                 segments.push(segment);
-                x_offset += bar_width + inner_spacing;
+                x_offset += bar_width + inner_padding;
             }
 
-            x_offset += spacing;
+            x_offset += padding;
             let group = BarChartSegmentGroup { segments };
             groups.push(group);
         }
 
+        dbg!(&groups);
+        dbg!(&self);
         groups
     }
 
@@ -120,10 +124,12 @@ impl GroupedBarChart {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, PartialOrd)]
 pub struct BarChartSegmentGroup {
     pub segments: Vec<BarChartSegment>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd, Default)]
 pub struct BarChartSegment {
     pub x: f32,
     pub y: f32,
