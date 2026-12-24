@@ -17,7 +17,7 @@ use uuid::Uuid;
 
 /// Binds the `AccountState` global callbacks and properties.
 pub fn bind(app: &MainWindow, service: &Service) -> crate::Result<()> {
-    // AccountController::bind(app, service);
+    AccountController::bind(app, service);
     Ok(())
 }
 
@@ -27,7 +27,7 @@ pub struct AccountController {
     service: Service,
 }
 
-#[controller]
+#[controller(AccountState<'a>)]
 impl AccountController {
     pub fn bind(app: &MainWindow, service: &Service) -> Self {
         let state: AccountState = app.global();
@@ -35,7 +35,7 @@ impl AccountController {
             state: Rc::new(state.as_weak().unwrap()),
             service: service.clone(),
         };
-        controller.register_callbacks(&state);
+        controller.register_callbacks(&app);
         controller.state.invoke_load_accounts();
         controller
     }

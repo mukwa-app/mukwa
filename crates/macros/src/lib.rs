@@ -8,8 +8,7 @@ use syn::{
     spanned::Spanned,
 };
 
-/// Marks a method inside a `#[controller]` impl block as a callback. The `#[controller]`
-/// macro generates code to bind Rust methods to callbacks defined in Slint globals.
+/// The `#[callback]` attribute marks a method inside a `#[controller]` impl block as a callback.
 #[proc_macro_attribute]
 pub fn callback(
     _attr: proc_macro::TokenStream,
@@ -18,11 +17,16 @@ pub fn callback(
     input
 }
 
+/// The `#[controller]` attribute generates code to bind Rust methods to callbacks defined in Slint globals.
+/// The `#[callback]` attribute marks a method inside a `#[controller]` impl block as a callback.
+/// The `#[controller]` attribute generates a `register_callback` method which should
+/// be called in the bind function of every controller.
 #[proc_macro_attribute]
 pub fn controller(
-    _attr: proc_macro::TokenStream,
+    attr: proc_macro::TokenStream,
     input: proc_macro::TokenStream,
 ) -> proc_macro::TokenStream {
+    let global_ty = parse_macro_input!(attr as Type);
     let item = parse_macro_input!(input as ItemImpl);
     let mut callbacks: Vec<TokenStream> = vec![];
 
@@ -52,9 +56,13 @@ pub fn controller(
         #item
 
         impl #impl_generics #self_ty #where_clause {
-            fn register_callbacks<G>(&self,global: &G) {
-                 use crate::{ToSlintType,TryFromSlintArg};
-
+            fn register_callbacks<'a, T>(&self,window: &'a T)
+            where
+                T: slint::ComponentHandle,
+                #global_ty: slint::Global<'a, T>
+            {
+                use crate::{ToSlintType,TryFromSlintArg};
+                let global: #global_ty = window.global();
                 #(#callbacks)*
             }
         }
