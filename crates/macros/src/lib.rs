@@ -8,7 +8,7 @@ use syn::{
     spanned::Spanned,
 };
 
-/// The `#[callback]` attribute marks a method inside a `#[controller]` impl block as a callback.
+/// Marks a method inside a `#[controller]` impl block as a callback.
 #[proc_macro_attribute]
 pub fn callback(
     _attr: proc_macro::TokenStream,
@@ -19,8 +19,33 @@ pub fn callback(
 
 /// The `#[controller]` attribute generates code to bind Rust methods to callbacks defined in Slint globals.
 /// The `#[callback]` attribute marks a method inside a `#[controller]` impl block as a callback.
-/// The `#[controller]` attribute generates a `register_callback` method which should
-/// be called in the bind function of every controller.
+///
+/// ```rust,ignore
+/// use mukwa_macros::{callback,controller};
+/// use crate::ui::AccountState;
+///
+/// pub struct AccountController {
+///
+/// }
+///
+/// #[controller(AccountState<'a>)]
+/// impl AccountController {
+///     #[callback]
+///     fn load_accounts(&self) {
+///
+///     }
+/// }
+/// ```
+///
+/// This attribute generates a `register_callback` method which binds each method marked with the `#[callback]`
+/// attribute to a Slint global with the equivalent name. For example, the above method would be bound to the
+/// `load-accounts` callback.
+///
+/// ```slint
+/// global AccountState {
+///     callback load-accounts();
+/// }
+/// ```
 #[proc_macro_attribute]
 pub fn controller(
     attr: proc_macro::TokenStream,
