@@ -5,6 +5,8 @@
 - Added horizontal scrollbars to scrollable content.
 - Added quick assign popup.
 - Fixed a bug where transactions of deleted accounts were still visible.
+- Added a breakdown section in the sidebar on the spending page. The breakdown should make the budgeted money
+  more clear.
 
 ## 0.4.2 - 2026-12-02
 
