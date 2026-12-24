@@ -8,13 +8,12 @@ use jiff::civil::Date;
 use mukwa_core::error::ErrorExt;
 use mukwa_core::service::{CreateBudgetOpts, Service};
 use mukwa_core::{DateExt, Money};
+use mukwa_macros::{callback, controller};
 use slint::{
     ComponentHandle, DataTransfer, Global, Model, ModelExt, ModelRc, SharedString, ToSharedString,
     VecModel,
 };
 use std::rc::Rc;
-use std::str::FromStr;
-use tracing::{info, warn};
 use uuid::Uuid;
 
 /// Binds the Slint callbacks to Rust methods.
@@ -29,355 +28,21 @@ pub struct CategoryController {
     service: Service,
 }
 
+#[controller(CategoryState<'a>)]
 impl CategoryController {
     pub fn bind(window: &MainWindow, service: &Service) -> crate::Result<Self> {
-        let category_state = window.global::<CategoryState>();
-
+        let category_state: CategoryState = window.global();
         let controller = CategoryController {
             service: service.clone(),
             state: Rc::new(category_state.as_weak().unwrap()),
         };
 
         controller.load_state()?;
-
-        category_state.on_get_category_options({
-            let controller = controller.clone();
-            move |categories| {
-                controller
-                    .get_category_options(categories.iter())
-                    .context("Failed to get category options")
-                    .inspect_err(|err| warn!("{}", err.report()))
-                    .unwrap_or_default()
-            }
-        });
-
-        category_state.on_set_budget_target({
-            let mut controller = controller.clone();
-            move |category_id, amount| {
-                if let Err(err) = controller
-                    .set_budget_target(&category_id, &amount)
-                    .context("Failed to set budget target")
-                {
-                    warn!("{}", err.report());
-                }
-            }
-        });
-
-        category_state.on_delete_budget_target({
-            let mut controller = controller.clone();
-            move |category_id| {
-                if let Err(err) = controller
-                    .delete_budget_target(&category_id)
-                    .context("Failed to delete budget target")
-                {
-                    warn!("{}", err.report());
-                }
-            }
-        });
-
-        category_state.on_has_budget_target({
-            let controller = controller.clone();
-            move |category_id| {
-                controller
-                    .has_budget_target(&category_id)
-                    .inspect_err(|err| warn!("{}", err.report()))
-                    .unwrap_or(false)
-            }
-        });
-
-        category_state.on_get_budget_target({
-            let controller = controller.clone();
-            move |category_id| {
-                controller
-                    .get_budget_target(&category_id)
-                    .inspect_err(|err| warn!("{}", err.report()))
-                    .unwrap_or_default()
-                    .map(|t| t.to_shared_string())
-                    .unwrap_or_default()
-            }
-        });
-
-        category_state.on_left_to_assign({
-            let service = service.clone();
-            move |date| {
-                let date = Date::try_from(date)
-                    .inspect_err(|err| warn!("Error calculating left to assign: {err}"))
-                    .unwrap_or_default();
-                service
-                    .left_to_assign(date)
-                    .inspect_err(|err| warn!("Error calculating left to assign: {err}"))
-                    .unwrap_or_default()
-                    .to_shared_string()
-            }
-        });
-
-        category_state.on_set_current_budget_month({
-            let category_state = category_state.as_weak();
-            let controller = controller.clone();
-            move |date| {
-                let category_state = category_state.unwrap();
-                category_state.set_current_month(date);
-                if let Err(err) = controller.load_budgets() {
-                    warn!("Failed to load budgets: {err}")
-                }
-            }
-        });
-
-        category_state.on_load_state({
-            let controller = controller.clone();
-            move || {
-                if let Err(err) = controller
-                    .load_category_groups()
-                    .context("Failed to load category groups")
-                {
-                    warn!("{}", err.report());
-                }
-                if let Err(err) = controller
-                    .load_categories()
-                    .context("Failed to load categories")
-                {
-                    warn!("{}", err.report());
-                }
-                if let Err(err) = controller.load_budgets().context("Failed to load budgets") {
-                    warn!("{}", err.report());
-                }
-            }
-        });
-
-        category_state.on_get_category({
-            let category_state = category_state.as_weak();
-            move |id| {
-                category_state
-                    .unwrap()
-                    .get_categories()
-                    .iter()
-                    .find(|c| c.id == id)
-                    .unwrap_or_default()
-            }
-        });
-
-        category_state.on_categories_in_group({
-            let category_state = category_state.as_weak();
-            move |group_id| {
-                let filtered_categories = category_state
-                    .unwrap()
-                    .get_categories()
-                    .filter(move |category| category.group_id == group_id);
-
-                ModelRc::new(filtered_categories)
-            }
-        });
-
-        category_state.on_get_budget({
-            let category_state = category_state.as_weak();
-            move |category_id, date| {
-                category_state
-                    .unwrap()
-                    .get_budgets()
-                    .iter()
-                    .find(|budget| {
-                        budget.category_id == category_id
-                            && budget.month == date.month
-                            && budget.year == date.year
-                    })
-                    .unwrap_or_default()
-            }
-        });
-
-        category_state.on_create_category({
-            let controller = controller.clone();
-            move |title, group_id| match controller.create_category(&title, &group_id) {
-                Ok(id) => {
-                    info!("Created new category ({id})")
-                }
-                Err(err) => {
-                    warn!("Failed to create category: {err}")
-                }
-            }
-        });
-
-        category_state.on_create_category_group({
-            let controller = controller.clone();
-            move |title| match controller.create_category_group(&title) {
-                Ok(id) => {
-                    info!("Created new category group ({id})")
-                }
-                Err(err) => {
-                    warn!("Failed to create category group: {err}")
-                }
-            }
-        });
-
-        category_state.on_delete_category({
-            let controller = controller.clone();
-            move |id| match controller.delete_category(&id) {
-                Ok(id) => {
-                    info!("Deleted category {id}");
-                }
-                Err(err) => {
-                    warn!("Failed to delete category: {err}")
-                }
-            }
-        });
-
-        category_state.on_delete_category_group({
-            let controller = controller.clone();
-            move |id| match controller.delete_category_group(&id) {
-                Ok(id) => {
-                    info!("Deleted category group {id}");
-                }
-                Err(err) => {
-                    warn!("Failed to delete category group: {err}")
-                }
-            }
-        });
-
-        category_state.on_assign_money({
-            let mut controller = controller.clone();
-            move |id, amount, date| {
-                if let Err(err) = controller.assign_money(&id, &amount, date) {
-                    warn!("Failed to update budget: {err}");
-                }
-            }
-        });
-
-        category_state.on_update_category({
-            let controller = controller.clone();
-            move |id, title| {
-                if let Err(err) = controller.update_category(&id, &title) {
-                    warn!("Failed to update category: {err}");
-                }
-            }
-        });
-
-        category_state.on_update_category_group({
-            let controller = controller.clone();
-            move |id, title| {
-                if let Err(err) = controller.update_category_group(&id, &title) {
-                    warn!("Failed to update category group: {err}");
-                }
-            }
-        });
-
-        category_state.on_total_assigned({
-            let controller = controller.clone();
-            move |id, date| {
-                controller
-                    .total_assigned(&id, date)
-                    .context("Failed to calculate total assigned")
-                    .inspect_err(|err| warn!("{}", err.report()))
-                    .unwrap_or_default()
-                    .to_shared_string()
-            }
-        });
-
-        category_state.on_total_spent_in_category({
-            let controller = controller.clone();
-            move |id, date| {
-                controller
-                    .total_spent_in_category(&id, date)
-                    .context("Failed to calculate total spent in category")
-                    .inspect_err(|err| warn!("{}", err.report()))
-                    .unwrap_or_default()
-                    .to_shared_string()
-            }
-        });
-
-        category_state.on_move_category({
-            let controller = controller.clone();
-            move |id, group_id| {
-                if let Err(err) = controller.move_category(&id, &group_id) {
-                    warn!("Failed to move category: {err}");
-                }
-            }
-        });
-
-        category_state.on_total_spent_in_group({
-            let controller = controller.clone();
-            move |id, date| {
-                controller
-                    .total_spent_in_group(&id, date)
-                    .unwrap_or_else(|err| {
-                        warn!("Failed to calculate total spent in category group: {err}");
-                        Money::ZERO
-                    })
-                    .to_shared_string()
-            }
-        });
-
-        category_state.on_left_to_spend_in_group({
-            let controller = controller.clone();
-            move |id, date| {
-                controller
-                    .left_to_spend_in_group(&id, date)
-                    .unwrap_or_else(|err| {
-                        warn!("Failed to calculate left to spend in category group: {err}");
-                        Money::ZERO
-                    })
-                    .to_shared_string()
-            }
-        });
-
-        category_state.on_move_budget_money({
-            let mut controller = controller.clone();
-            move |from, to, amount, date| {
-                if let Err(err) = controller.move_budget_money(&from, &to, &amount, date) {
-                    warn!("{:?}", err);
-                }
-            }
-        });
-
-        category_state.on_total_assigned_in_group({
-            let controller = controller.clone();
-            move |id, date| {
-                controller
-                    .total_assigned_in_group(&id, date)
-                    .unwrap_or_else(|err| {
-                        warn!("Failed to calculate total assigned in category group: {err}");
-                        Money::ZERO
-                    })
-                    .to_shared_string()
-            }
-        });
-
-        category_state.on_total_spent({
-            let controller = controller.clone();
-            move |id| {
-                controller
-                    .total_spent(&id)
-                    .unwrap_or_else(|err| {
-                        warn!("Failed to calculate total spent: {err}");
-                        Money::ZERO
-                    })
-                    .to_shared_string()
-            }
-        });
-
-        category_state.on_left_to_spend({
-            let controller = controller.clone();
-            move |id, date| {
-                controller
-                    .left_to_spend(&id, date)
-                    .unwrap_or_else(|err| {
-                        warn!("Failed to calculate left to spend: {err}");
-                        Money::ZERO
-                    })
-                    .to_shared_string()
-            }
-        });
-
-        category_state.on_category_to_transfer(DataTransfer::from);
-
-        category_state.on_transfer_to_category(|data| {
-            data.plain_text().unwrap_or_else(|err| {
-                warn!("{err}");
-                SharedString::new()
-            })
-        });
-
+        controller.register_callbacks(window);
         Ok(controller)
     }
 
+    #[callback]
     fn load_state(&self) -> crate::Result<()> {
         let mut categories = self.service.fetch_categories()?;
         let mut category_groups = self.service.fetch_category_groups()?;
@@ -426,14 +91,15 @@ impl CategoryController {
         Ok(())
     }
 
+    #[callback]
     fn get_category_options(
         &self,
-        categories: impl Iterator<Item = ui::Category>,
+        categories: ModelRc<ui::Category>,
     ) -> crate::Result<ModelRc<ComboBoxItem>> {
         // TODO: might be bad for performance
         // TODO: skip account categories
         let mut items = vec![];
-        for category in categories {
+        for category in categories.iter() {
             let id = Uuid::parse_str(&category.id)?;
             let available = self
                 .service
@@ -474,35 +140,88 @@ impl CategoryController {
         Ok(())
     }
 
-    fn set_budget_target(&mut self, category_id: &str, amount: &str) -> crate::Result<()> {
-        let category_id = Uuid::parse_str(category_id)?;
-        let amount = Money::from_str(amount)?;
+    #[callback]
+    fn transfer_to_category(&self, data: DataTransfer) -> anyhow::Result<SharedString> {
+        let id = data.plain_text()?;
+        anyhow::Ok(id)
+    }
+
+    #[callback]
+    fn category_to_transfer(&self, id: Uuid) -> DataTransfer {
+        DataTransfer::from(id.to_shared_string())
+    }
+
+    #[callback]
+    fn categories_in_group(&self, id: Uuid) -> ModelRc<ui::Category> {
+        let filtered_categories = self
+            .state
+            .get_categories()
+            .filter(move |category| category.group_id == id.to_shared_string());
+
+        ModelRc::new(filtered_categories)
+    }
+
+    #[callback]
+    fn set_budget_target(&mut self, category_id: Uuid, amount: Money) -> crate::Result<()> {
         self.service.set_budget_target(category_id, amount)?;
         Ok(())
     }
 
-    fn delete_budget_target(&mut self, category_id: &str) -> crate::Result<()> {
-        let category_id = Uuid::parse_str(category_id)?;
+    #[callback]
+    fn delete_budget_target(&mut self, category_id: String) -> crate::Result<()> {
+        let category_id = Uuid::parse_str(&category_id)?;
         self.service.delete_budget_target(category_id)?;
         Ok(())
     }
 
+    #[callback]
+    fn get_budget(&self, category_id: Uuid, date: Date) -> ui::Budget {
+        self.state
+            .get_budgets()
+            .iter()
+            .find(|budget| {
+                budget.category_id == category_id.to_shared_string()
+                    && budget.month == date.month() as i32
+                    && budget.year == date.year() as i32
+            })
+            .unwrap_or_default()
+    }
+
+    #[callback]
+    fn get_category(&self, id: Uuid) -> ui::Category {
+        self.state
+            .get_categories()
+            .iter()
+            .find(|c| c.id == id.to_shared_string())
+            .unwrap_or_default()
+    }
+
+    #[callback]
+    fn set_current_budget_month(&self, date: Date) -> anyhow::Result<()> {
+        self.state.set_current_month(date.into());
+        self.load_budgets()?;
+        anyhow::Ok(())
+    }
+
+    #[callback]
+    fn left_to_assign(&self, date: Date) -> crate::Result<Money> {
+        self.service
+            .left_to_assign(date)
+            .context("Error calculating left to assign")
+    }
+
+    #[callback]
     fn move_budget_money(
         &mut self,
-        from: &str,
-        to: &str,
-        amount: &str,
-        date: ui::Date,
+        from: Uuid,
+        to: Uuid,
+        amount: Money,
+        date: Date,
     ) -> anyhow::Result<()> {
         // TODO: assign in the current month
-        // TODO: only move max of this budget
         // TODO: add to simulacrum
         // TODO: what about previous and forward dates
         debug_assert!(from != to);
-        let from = Uuid::parse_str(from)?;
-        let to = Uuid::parse_str(to)?;
-        let amount = Money::from_str(amount)?;
-        let date = Date::try_from(date)?;
         let budgets = self.service.fetch_budgets()?;
         let assigned = budgets
             .iter()
@@ -521,99 +240,92 @@ impl CategoryController {
         anyhow::Ok(())
     }
 
-    fn get_budget_target(&self, category_id: &str) -> crate::Result<Option<Money>> {
-        let category_id = Uuid::parse_str(category_id)?;
-        self.service.get_budget_target(category_id)
+    #[callback]
+    fn get_budget_target(&self, category_id: Uuid) -> anyhow::Result<Money> {
+        let amount = self
+            .service
+            .get_budget_target(category_id)?
+            .unwrap_or_default();
+        anyhow::Ok(amount)
     }
 
-    fn has_budget_target(&self, category_id: &str) -> crate::Result<bool> {
-        let category_id = Uuid::parse_str(category_id)?;
+    #[callback]
+    fn has_budget_target(&self, category_id: Uuid) -> crate::Result<bool> {
         Ok(self.service.get_budget_target(category_id)?.is_some())
     }
 
-    fn delete_category(&self, id: &str) -> crate::Result<Uuid> {
-        let id = Uuid::parse_str(id)?;
+    #[callback]
+    fn delete_category(&self, id: Uuid) -> anyhow::Result<()> {
         self.service.delete_category(id)?;
         self.load_categories()?;
         self.load_budgets()?;
-        Ok(id)
+        anyhow::Ok(())
     }
 
-    fn delete_category_group(&self, id: &str) -> crate::Result<Uuid> {
-        let id = Uuid::parse_str(id)?;
+    #[callback]
+    fn delete_category_group(&self, id: Uuid) -> anyhow::Result<()> {
         self.service.delete_category_group(id)?;
         self.load_budgets()?;
         self.load_category_groups()?;
         self.load_categories()?;
-        Ok(id)
+        anyhow::Ok(())
     }
 
-    fn left_to_spend_in_group(&self, id: &str, date: ui::Date) -> crate::Result<Money> {
-        let id = Uuid::parse_str(id)?;
-        let date = Date::try_from(date)?;
+    #[callback]
+    fn left_to_spend_in_group(&self, id: Uuid, date: Date) -> crate::Result<Money> {
         let available = self.service.available_to_spend_in_group(id, date)?;
         Ok(available)
     }
 
-    fn total_spent_in_group(&self, id: &str, date: ui::Date) -> crate::Result<Money> {
-        let id = Uuid::parse_str(id)?;
-        let date = Date::try_from(date)?;
+    #[callback]
+    fn total_spent_in_group(&self, id: Uuid, date: Date) -> crate::Result<Money> {
         let total = self.service.total_spent_in_group(id, date)?;
         Ok(total)
     }
 
-    fn total_spent(&self, id: &str) -> crate::Result<Money> {
-        let id = Uuid::parse_str(id)?;
+    #[callback]
+    fn total_spent(&self, id: Uuid) -> crate::Result<Money> {
         let budget = self.service.get_budget(id)?;
         let date = Date::new(budget.year as i16, budget.month as i8, 1)?;
         let total = self.service.total_spent(budget.category_id, date)?;
         Ok(total)
     }
 
-    fn left_to_spend(&self, id: &str, date: ui::Date) -> crate::Result<Money> {
-        let id = Uuid::parse_str(id)?;
-        let date = Date::try_from(date)?;
+    #[callback]
+    fn left_to_spend(&self, id: Uuid, date: Date) -> crate::Result<Money> {
         let available = self.service.available_to_spend(id, date)?;
         Ok(available)
     }
 
-    fn total_assigned_in_group(&self, id: &str, date: ui::Date) -> crate::Result<Money> {
-        let id = Uuid::parse_str(id)?;
-        let date = Date::try_from(date)?;
+    #[callback]
+    fn total_assigned_in_group(&self, id: Uuid, date: Date) -> crate::Result<Money> {
         let total = self.service.total_assigned_in_group(id, date)?;
         Ok(total)
     }
 
-    fn total_assigned(&self, id: &str, date: ui::Date) -> crate::Result<Money> {
-        let id = Uuid::parse_str(id)?;
-        let date = Date::try_from(date)?;
+    #[callback]
+    fn total_assigned(&self, id: Uuid, date: Date) -> crate::Result<Money> {
         let total = self.service.total_assigned(id, date)?;
         Ok(total)
     }
 
-    fn total_spent_in_category(&self, id: &str, date: ui::Date) -> crate::Result<Money> {
-        let id = Uuid::parse_str(id)?;
-        let date = Date::try_from(date)?;
+    #[callback]
+    fn total_spent_in_category(&self, id: Uuid, date: Date) -> crate::Result<Money> {
         let total = self.service.total_spent_in_category(id, date)?;
         Ok(total)
     }
 
-    fn assign_money(&mut self, id: &str, amount: &str, date: ui::Date) -> crate::Result<()> {
-        let id = Uuid::parse_str(id)?;
-        let amount = Money::from_str(amount)?;
-        let date = Date::try_from(date);
-        debug_assert!(date.is_ok());
-
-        self.service.assign_money(id, amount, date?.year_month())?;
+    #[callback]
+    fn assign_money(&mut self, id: Uuid, amount: Money, date: Date) -> crate::Result<()> {
+        self.service.assign_money(id, amount, date.year_month())?;
         self.load_budgets()?;
         self.load_categories()?;
         self.load_category_groups()?;
         Ok(())
     }
 
-    fn move_category(&self, id: &str, group_id: &str) -> crate::Result<()> {
-        let id = Uuid::parse_str(id)?;
-        let group_id = Uuid::parse_str(group_id)?;
+    #[callback]
+    fn move_category(&self, id: Uuid, group_id: Uuid) -> crate::Result<()> {
         self.service.move_category(id, group_id)?;
         self.load_categories()?;
         self.load_category_groups()?;
@@ -621,11 +333,9 @@ impl CategoryController {
         Ok(())
     }
 
-    fn create_category(&self, title: &str, group_id: &str) -> crate::Result<Uuid> {
-        let group_id = Uuid::parse_str(group_id)?;
-        let category = self.service.create_category(title, group_id)?;
-
-        let id = category.id;
+    #[callback]
+    fn create_category(&self, title: String, group_id: Uuid) -> anyhow::Result<()> {
+        let category = self.service.create_category(&title, group_id)?;
         let date = Date::try_from(self.state.get_current_month())?;
         self.service.create_budget(CreateBudgetOpts {
             amount: Some(Money::ZERO),
@@ -637,34 +347,34 @@ impl CategoryController {
             .push_row(category.into())
             .map_err(|err| mukwa_core::Error::with_source(&err.to_string(), err))?;
         self.load_budgets()?;
-        Ok(id)
+        anyhow::Ok(())
     }
 
-    fn update_category(&self, id: &str, title: &str) -> crate::Result<Uuid> {
-        let id = Uuid::parse_str(id)?;
-        self.service.update_category(id, title)?;
+    #[callback]
+    fn update_category(&self, id: Uuid, title: String) -> anyhow::Result<()> {
+        self.service.update_category(id, &title)?;
         self.load_categories()?;
         self.load_budgets()?;
-        Ok(id)
+        anyhow::Ok(())
     }
 
-    fn update_category_group(&self, id: &str, title: &str) -> crate::Result<Uuid> {
-        let id = Uuid::parse_str(id)?;
-        self.service.update_category_group(id, title)?;
+    #[callback]
+    fn update_category_group(&self, id: Uuid, title: String) -> anyhow::Result<()> {
+        self.service.update_category_group(id, &title)?;
         self.load_categories()?;
         self.load_category_groups()?;
         self.load_budgets()?;
-        Ok(id)
+        anyhow::Ok(())
     }
 
-    fn create_category_group(&self, title: &str) -> crate::Result<Uuid> {
-        let category_group = self.service.create_category_group(title)?;
-        let id = category_group.id;
+    #[callback]
+    fn create_category_group(&self, title: String) -> anyhow::Result<()> {
+        let category_group = self.service.create_category_group(&title)?;
         self.state
             .get_category_groups()
             .push_row(category_group.into())
             .map_err(|err| mukwa_core::Error::with_source(&err.to_string(), err))?;
-        Ok(id)
+        anyhow::Ok(())
     }
 }
 

@@ -147,6 +147,12 @@ impl ToSlintType<SharedString> for Money {
     }
 }
 
+impl ToSlintType<SharedString> for Uuid {
+    fn to_slint_type(self) -> SharedString {
+        self.to_shared_string()
+    }
+}
+
 impl<T> ToSlintType<T> for T {
     fn to_slint_type(self) -> T {
         self
