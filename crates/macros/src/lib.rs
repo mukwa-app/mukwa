@@ -104,25 +104,37 @@ fn generate_callback(method: &ImplItemFn) -> Result<TokenStream, syn::Error> {
 
     let ident = &method.sig.ident;
     let mut closure_args = vec![];
+    let mut conversion_exprs = vec![];
+    let mut call_args = vec![];
+
     for input in &method.sig.inputs {
         let FnArg::Typed(arg) = &input else {
             continue;
         };
 
-        match arg.pat.as_ref() {
-            Pat::Ident(pat_ident) => {
-                let closure_arg = quote! {
-                    #pat_ident
-                };
-                closure_args.push(closure_arg);
-            }
-            other => {
-                return Err(Error::new(
-                    other.span(),
-                    "expected a simple argument name (destucturing and _ patterns are not supported in callbacks)",
-                ));
-            }
-        }
+        let Pat::Ident(pat_ident) = arg.pat.as_ref() else {
+            return Err(Error::new(
+                arg.pat.span(),
+                "expected a simple argument name (destucturing and _ patterns are not supported in callbacks)",
+            ));
+        };
+
+        let arg_ident = &pat_ident.ident;
+        let arg_ty = &arg.ty;
+        let arg_name = arg_ident.to_string();
+        let callback_name = ident.to_string();
+
+        let local_ident = format_ident!("__{}", arg_ident);
+        closure_args.push(quote!(#pat_ident));
+        call_args.push(quote!(#local_ident));
+
+        let conversion = quote! {
+            let #local_ident: #arg_ty = match #arg_ident.try_from_arg(){
+                Ok(val) => val,
+                Err(err) => ::std::panic!("failed to convert argument '{}' in callback '{}': {}",#arg_name,#callback_name,err),
+            };
+        };
+        conversion_exprs.push(conversion);
     }
 
     let returns_result = match &method.sig.output {
@@ -134,19 +146,21 @@ fn generate_callback(method: &ImplItemFn) -> Result<TokenStream, syn::Error> {
         _ => false,
     };
 
+    // #(#closure_args.try_from_arg().expect("Failed to parse argument")),*
+
     let call_expr = if returns_result {
         quote! {
-            match controller.#ident(#(#closure_args.try_from_arg().unwrap()),*){
+            match controller.#ident(#(#call_args),*){
                 Ok(val) => val.to_slint_type(),
                 Err(err) => {
-                    ::tracing::warn!("{:?}",err);
+                    //::tracing::warn!("{:?}",err);
                     ::std::default::Default::default()
                 }
             }
         }
     } else {
         quote! {
-            controller.#ident(#(#closure_args.try_from_arg().unwrap()),*).to_slint_type()
+            controller.#ident(#(#call_args),*).to_slint_type()
         }
     };
 
@@ -156,6 +170,7 @@ fn generate_callback(method: &ImplItemFn) -> Result<TokenStream, syn::Error> {
             #[allow(unused_mut)]
             let mut controller = self.clone();
             move |#(#closure_args),*|{
+                #(#conversion_exprs)*
                 #call_expr
             }
         });
