@@ -585,9 +585,7 @@ impl CategoryController {
     }
 
     fn total_assigned(&self, id: &str, date: ui::Date) -> crate::Result<Money> {
-        let result = Uuid::parse_str(id);
-        debug_assert!(result.is_ok());
-        let id = result?;
+        let id = Uuid::parse_str(id)?;
         let date = Date::try_from(date)?;
         let total = self.service.total_assigned(id, date)?;
         Ok(total)
