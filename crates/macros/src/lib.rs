@@ -50,16 +50,14 @@ pub fn controller(
 
     let self_ty = &item.self_ty;
     let (impl_generics, _, where_clause) = item.generics.split_for_impl();
-    // TODO: use full paths
-    // TODO: check that it has type Global;
     let stream = quote! {
         #item
 
         impl #impl_generics #self_ty #where_clause {
             fn register_callbacks<'a, T>(&self,window: &'a T)
             where
-                T: slint::ComponentHandle,
-                #global_ty: slint::Global<'a, T>
+                T: ::slint::ComponentHandle,
+                #global_ty: ::slint::Global<'a, T>
             {
                 use crate::{ToSlintType,TryFromSlintArg};
                 let global: #global_ty = window.global();
