@@ -85,6 +85,7 @@ pub fn controller(
                 #global_ty: ::slint::Global<'a, T>
             {
                 use crate::{ToSlintType,TryFromSlintArg};
+                #[allow(unused_mut)]
                 let global: #global_ty = window.global();
                 #(#callbacks)*
             }
@@ -152,7 +153,8 @@ fn generate_callback(method: &ImplItemFn) -> Result<TokenStream, syn::Error> {
     let callback_ident = format_ident!("on_{}", ident);
     let stream = quote! {
         global.#callback_ident({
-            let controller = self.clone();
+            #[allow(unused_mut)]
+            let mut controller = self.clone();
             move |#(#closure_args),*|{
                 #call_expr
             }
