@@ -3,16 +3,14 @@
 
 use crate::ui::{self, MainWindow};
 use crate::ui::{AccountState, ComboBoxItem};
-use jiff::ZonedDateTime;
 use jiff::civil::Date;
 use mukwa_core::Money;
-use mukwa_core::error::ErrorExt;
 use mukwa_core::service::{AccountType, Service, TransactionKind, TransactionType};
 use mukwa_macros::{callback, controller};
 use slint::{ComponentHandle, Global, Model, ModelRc, SharedString, ToSharedString, VecModel};
 use std::rc::Rc;
 use std::str::FromStr;
-use tracing::{info, warn};
+use tracing::info;
 use uuid::Uuid;
 
 /// Binds the `AccountState` global callbacks and properties.
@@ -35,7 +33,7 @@ impl AccountController {
             state: Rc::new(state.as_weak().unwrap()),
             service: service.clone(),
         };
-        controller.register_callbacks(&app);
+        controller.register_callbacks(app);
         controller.state.invoke_load_accounts();
         controller
     }

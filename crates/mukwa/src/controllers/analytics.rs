@@ -1,19 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Wakunguma Kalimukwa
 
-use crate::ui::{self, MainWindow};
+use crate::ui::MainWindow;
 use crate::ui::{AnalyticsApi, PieChartSlice};
-use jiff::ZonedDateTime;
 use jiff::civil::Date;
 use mukwa_core::Money;
-use mukwa_core::error::ErrorExt;
 use mukwa_core::plot::PieChart;
 use mukwa_core::service::{Category, CategoryKind, Service, TransactionKind, TransactionType};
 use mukwa_macros::{callback, controller};
 use slint::{ComponentHandle, Global, Model, ModelRc, SharedString, ToSharedString, VecModel};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
-use tracing::warn;
 use uuid::Uuid;
 
 pub fn bind(window: &MainWindow, service: &Service) {
@@ -274,8 +271,8 @@ impl AnalyticsController {
 mod test {
     use super::*;
     use crate::ui::MainWindow;
-    use jiff::ToSpan;
     use jiff::civil::date;
+    use jiff::{ToSpan, ZonedDateTime};
     use mukwa_core::service::{AccountType, Service, TransactionKind};
 
     #[test]
