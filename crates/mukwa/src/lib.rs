@@ -103,7 +103,7 @@ impl TryFromSlintArg<Uuid> for SharedString {
 }
 
 impl TryFromSlintArg<String> for SharedString {
-    type Err = ();
+    type Err = !;
 
     fn try_from_arg(self) -> std::result::Result<String, Self::Err> {
         Ok(self.to_string())
@@ -111,7 +111,7 @@ impl TryFromSlintArg<String> for SharedString {
 }
 
 impl<T> TryFromSlintArg<T> for T {
-    type Err = ();
+    type Err = !;
 
     fn try_from_arg(self) -> std::result::Result<T, Self::Err> {
         Ok(self)
@@ -127,8 +127,7 @@ impl TryFromSlintArg<Date> for ui::Date {
 }
 
 impl TryFromSlintArg<AccountType> for ui::AccountType {
-    // TODO: change this to ! once flathub moves to rust 1.100
-    type Err = ();
+    type Err = !;
     fn try_from_arg(self) -> std::result::Result<AccountType, Self::Err> {
         let account_type = match self {
             ui::AccountType::Cash => AccountType::Cash,
