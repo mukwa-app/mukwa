@@ -9,6 +9,7 @@ use mukwa_core::Money;
 use mukwa_core::error::ErrorExt;
 use mukwa_core::plot::PieChart;
 use mukwa_core::service::{Category, CategoryKind, Service, TransactionKind, TransactionType};
+use mukwa_macros::{callback, controller};
 use slint::{ComponentHandle, Global, Model, ModelRc, SharedString, ToSharedString, VecModel};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -25,6 +26,7 @@ pub struct AnalyticsController {
     service: Service,
 }
 
+#[controller(AnalyticsApi<'a>)]
 impl AnalyticsController {
     pub fn bind(app: &MainWindow, service: &Service) -> Self {
         let analytics: AnalyticsApi = app.global();
@@ -32,50 +34,11 @@ impl AnalyticsController {
             analytics_state: Rc::new(analytics.as_weak().unwrap()),
             service: service.clone(),
         };
-
-        analytics.on_draw_pie_chart({
-            let controller = controller.clone();
-            move |width, height, date| {
-                controller
-                    .draw_pie_chart(width, height, date)
-                    .context("Failed to draw pie chart")
-                    .inspect_err(|err| warn!("{}", err.report()))
-                    .unwrap_or_default()
-            }
-        });
-
-        analytics.on_filter_category({
-            let controller = controller.clone();
-            move |id| {
-                if let Err(err) = controller
-                    .filter_category(id)
-                    .context("Failed to filter category")
-                {
-                    warn!("{}", err.report());
-                }
-            }
-        });
-
-        analytics.on_total_spent({
-            let controller = controller.clone();
-            move || {
-                controller
-                    .total_spent()
-                    .context("Failed to calculate total spent")
-                    .inspect_err(|err| warn!("{}", err.report()))
-                    .unwrap_or_default()
-                    .to_shared_string()
-            }
-        });
-
-        analytics.on_is_category_filtered({
-            let controller = controller.clone();
-            move |id| controller.is_category_filtered(&id)
-        });
-
+        controller.register_callbacks(app);
         controller
     }
 
+    #[callback]
     /// Calculates the total amount of money spent in the current selected month.
     fn total_spent(&self) -> crate::Result<Money> {
         let date = Date::try_from(self.analytics_state.get_current_date())?;
@@ -101,20 +64,22 @@ impl AnalyticsController {
         Ok(total)
     }
 
-    fn is_category_filtered(&self, id: &str) -> bool {
+    #[callback]
+    fn is_category_filtered(&self, id: String) -> bool {
         !self
             .analytics_state
             .get_filtered_categories()
             .iter()
-            .find(|category_id| category_id == id)
+            .find(|category_id| category_id == &id)
             .is_some()
     }
 
+    #[callback]
     fn draw_pie_chart(
         &self,
         width: f32,
         height: f32,
-        date: ui::Date,
+        date: Date,
     ) -> crate::Result<ModelRc<PieChartSlice>> {
         let analytics = &self.analytics_state;
         let colors = [
@@ -140,7 +105,6 @@ impl AnalyticsController {
             category: Category,
             total: Money,
         }
-        let date = Date::try_from(date).unwrap_or(ZonedDateTime::now().date());
         let transactions = self.service.fetch_transactions()?;
         let no_expenses = transactions
             .iter()
@@ -280,7 +244,8 @@ impl AnalyticsController {
         Ok(ModelRc::new(slices))
     }
 
-    fn filter_category(&self, id: SharedString) -> crate::Result<()> {
+    #[callback]
+    fn filter_category(&self, id: String) -> crate::Result<()> {
         let analytics = &self.analytics_state;
         let filtered_categories = analytics.get_filtered_categories();
         match filtered_categories
@@ -297,7 +262,7 @@ impl AnalyticsController {
             }
             None => {
                 let new_categories = filtered_categories.iter().collect::<VecModel<_>>();
-                new_categories.push(id);
+                new_categories.push(id.to_shared_string());
                 analytics.set_filtered_categories(ModelRc::new(new_categories));
             }
         }
@@ -318,7 +283,7 @@ mod test {
         i_slint_backend_testing::init_no_event_loop();
         let app = MainWindow::new().unwrap();
         let controller = AnalyticsController::bind(&app, &Service::open_in_memory()?);
-        controller.filter_category(SharedString::from("C1"))?;
+        controller.filter_category(String::from("C1"))?;
         let category = controller
             .analytics_state
             .get_filtered_categories()
@@ -335,11 +300,11 @@ mod test {
         let app = MainWindow::new().unwrap();
         let controller = AnalyticsController::bind(&app, &Service::open_in_memory()?);
 
-        controller.filter_category(SharedString::from("C1"))?;
-        controller.filter_category(SharedString::from("C2"))?;
-        controller.filter_category(SharedString::from("C2"))?;
-        controller.filter_category(SharedString::from("C1"))?;
-        controller.filter_category(SharedString::from("C3"))?;
+        controller.filter_category(String::from("C1"))?;
+        controller.filter_category(String::from("C2"))?;
+        controller.filter_category(String::from("C2"))?;
+        controller.filter_category(String::from("C1"))?;
+        controller.filter_category(String::from("C3"))?;
 
         let categories = controller
             .analytics_state
@@ -373,8 +338,9 @@ mod test {
             .amount(Money::new(75))
             .submit()?;
 
+        let date = ZonedDateTime::now().date();
         let slices: Vec<_> = controller
-            .draw_pie_chart(500.0, 500.0, ui::Date::default())?
+            .draw_pie_chart(500.0, 500.0, date)?
             .iter()
             .collect();
         assert_eq!(slices.len(), 2);
@@ -413,8 +379,9 @@ mod test {
             .amount(Money::new(75))
             .submit()?;
 
+        let date = ZonedDateTime::now().date();
         let slices: Vec<_> = controller
-            .draw_pie_chart(500.0, 500.0, ui::Date::default())?
+            .draw_pie_chart(500.0, 500.0, date)?
             .iter()
             .collect();
         assert_eq!(slices.len(), 2);
@@ -462,8 +429,9 @@ mod test {
         let service = Service::open_in_memory()?;
         let controller = AnalyticsController::bind(&app, &service);
 
+        let date = ZonedDateTime::now().date();
         let slices: Vec<_> = controller
-            .draw_pie_chart(500.0, 500.0, ui::Date::default())?
+            .draw_pie_chart(500.0, 500.0, date)?
             .iter()
             .collect();
         assert_eq!(slices.len(), 1);
@@ -488,9 +456,10 @@ mod test {
             .accounts(account.id, account2.id)
             .submit()?;
 
+        let date = ZonedDateTime::now().date();
         let controller = AnalyticsController::bind(&app, &service);
         let slices: Vec<_> = controller
-            .draw_pie_chart(500.0, 500.0, ui::Date::default())?
+            .draw_pie_chart(500.0, 500.0, date)?
             .iter()
             .collect();
         assert_eq!(slices.len(), 1);
@@ -527,8 +496,9 @@ mod test {
         let controller = AnalyticsController::bind(&app, &service);
         controller.analytics_state.set_current_date(month.into());
 
+        let date = ZonedDateTime::now().date();
         let slices: Vec<_> = controller
-            .draw_pie_chart(500.0, 500.0, ui::Date::default())?
+            .draw_pie_chart(500.0, 500.0, date)?
             .iter()
             .collect();
         assert_eq!(slices.len(), 1);
@@ -562,10 +532,11 @@ mod test {
             .amount(Money::new(75))
             .submit()?;
 
-        controller.filter_category(entertainment.id.to_shared_string())?;
+        controller.filter_category(entertainment.id.to_string())?;
 
+        let date = ZonedDateTime::now().date();
         let slices: Vec<_> = controller
-            .draw_pie_chart(500.0, 500.0, ui::Date::default())?
+            .draw_pie_chart(500.0, 500.0, date)?
             .iter()
             .collect();
         assert_eq!(slices.len(), 1);
@@ -601,8 +572,9 @@ mod test {
             .amount(Money::new(400))
             .submit()?;
 
+        let date = ZonedDateTime::now().date();
         let slices: Vec<_> = controller
-            .draw_pie_chart(500.0, 500.0, ui::Date::default())?
+            .draw_pie_chart(500.0, 500.0, date)?
             .iter()
             .collect();
         assert_eq!(slices.len(), 1);
@@ -635,8 +607,9 @@ mod test {
             .amount(Money::new(75))
             .submit()?;
 
+        let date = ZonedDateTime::now().date();
         let slices: Vec<_> = controller
-            .draw_pie_chart(500.0, 500.0, ui::Date::default())?
+            .draw_pie_chart(500.0, 500.0, date)?
             .iter()
             .collect();
         assert_eq!(slices.len(), 1);
@@ -668,10 +641,12 @@ mod test {
             .amount(Money::new(75))
             .submit()?;
 
-        controller.filter_category(entertainment.id.to_shared_string())?;
-        controller.filter_category(groceries.id.to_shared_string())?;
+        controller.filter_category(entertainment.id.to_string())?;
+        controller.filter_category(groceries.id.to_string())?;
+
+        let date = ZonedDateTime::now().date();
         let slices: Vec<_> = controller
-            .draw_pie_chart(500.0, 500.0, ui::Date::default())?
+            .draw_pie_chart(500.0, 500.0, date)?
             .iter()
             .collect();
         assert_eq!(slices.len(), 0);

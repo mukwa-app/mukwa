@@ -86,7 +86,7 @@ pub trait TryFromSlintArg<T> {
     fn try_from_arg(self) -> std::result::Result<T, Self::Err>;
 }
 
-impl TryFromSlintArg<Money> for slint::SharedString {
+impl TryFromSlintArg<Money> for SharedString {
     type Err = Error;
 
     fn try_from_arg(self) -> std::result::Result<Money, Self::Err> {
