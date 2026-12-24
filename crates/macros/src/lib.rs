@@ -138,9 +138,7 @@ fn generate_callback(method: &ImplItemFn) -> Result<TokenStream, syn::Error> {
             match controller.#ident(#(#closure_args.try_from_arg().unwrap()),*){
                 Ok(val) => val.to_slint_type(),
                 Err(err) => {
-                    // TODO: maybe debug_assert!() here #[callback(debug_infallible)]
-                    // FIXME: temporarily disabled so that output is easier to see
-                    // ::tracing::warn!("{:?}",err);
+                    ::tracing::warn!("{:?}",err);
                     ::std::default::Default::default()
                 }
             }
