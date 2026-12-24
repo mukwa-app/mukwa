@@ -575,7 +575,7 @@ mod test {
 
         // Default value when there is no target
         let target = category_state.invoke_get_budget_target(category.id.to_shared_string());
-        assert_eq!(target, SharedString::default());
+        assert_eq!(target, Money::default().to_shared_string());
 
         service.set_budget_target(category.id, Money::new(10))?;
         let target = category_state.invoke_get_budget_target(category.id.to_shared_string());
