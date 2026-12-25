@@ -1,130 +1,90 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Wakunguma Kalimukwa
 
-use crate::ui;
+use crate::ui::{self, MainWindow};
+use anyhow::Context;
 use jiff::ZonedDateTime;
 use jiff::civil::Date;
+use mukwa_core::Money;
 use mukwa_core::fmt::CurrencyFormatter;
-use mukwa_core::{Money, error::ErrorExt};
-use slint::{ComponentHandle, ToSharedString};
-use std::str::FromStr;
+use mukwa_macros::{callback, controller};
+use slint::{ComponentHandle, Global};
+use std::{rc::Rc, str::FromStr};
 use tracing::warn;
 
 pub fn bind(main_window: &ui::MainWindow) -> anyhow::Result<()> {
-    let api = main_window.global::<ui::Api>();
+    ApiController::bind(main_window)?;
+    anyhow::Ok(())
+}
 
-    #[cfg(target_os = "linux")]
-    if let Ok(desktop_env) = std::env::var("XDG_CURRENT_DESKTOP")
-        && desktop_env == "GNOME"
-    {
-        let output = std::process::Command::new("sh")
-            .args([
-                "-c",
-                "gsettings get org.gnome.desktop.wm.preferences button-layout",
-            ])
-            .output()?;
+#[derive(Clone)]
+struct ApiController {
+    window: Rc<ui::MainWindow>,
+}
 
-        let button_layout = String::from_utf8(output.stdout)?;
+#[controller(ui::Api<'a>)]
+impl ApiController {
+    fn bind(window: &MainWindow) -> anyhow::Result<ApiController> {
+        let api = ui::Api::get(window);
 
-        if button_layout.contains("minimize") {
-            api.set_show_minimize_icon(true);
+        #[cfg(target_os = "linux")]
+        if let Ok(desktop_env) = std::env::var("XDG_CURRENT_DESKTOP")
+            && desktop_env == "GNOME"
+        {
+            let output = std::process::Command::new("sh")
+                .args([
+                    "-c",
+                    "gsettings get org.gnome.desktop.wm.preferences button-layout",
+                ])
+                .output()?;
+
+            let button_layout = String::from_utf8(output.stdout)?;
+
+            if button_layout.contains("minimize") {
+                api.set_show_minimize_icon(true);
+            }
+            if button_layout.contains("maximize") {
+                api.set_show_maximize_icon(true);
+            }
         }
-        if button_layout.contains("maximize") {
-            api.set_show_maximize_icon(true);
+
+        let controller = ApiController {
+            window: Rc::new(window.clone_strong()),
+        };
+        controller.register_callbacks(window);
+        anyhow::Ok(controller)
+    }
+
+    #[callback]
+    fn sub_money(&self, a: Money, b: Money) -> Money {
+        a - b
+    }
+
+    #[callback]
+    fn add_money(&self, a: Money, b: Money) -> Money {
+        a + b
+    }
+
+    #[callback]
+    fn format_money_without_symbol(&self, value: String) -> String {
+        // Empty strings represent null values
+        if value.is_empty() {
+            return value;
+        }
+
+        let formatter = CurrencyFormatter::new();
+        match Money::from_str(&value) {
+            Ok(value) => formatter.format_money_without_symbol(value),
+            Err(err) => {
+                warn!("Error parsing Money: {err}");
+                formatter.format_money_without_symbol(Money::ZERO)
+            }
         }
     }
 
-    api.on_sub_money(|a, b| {
-        let a = Money::from_str(&a);
-        let b = Money::from_str(&b);
-        debug_assert!(a.is_ok());
-        debug_assert!(b.is_ok());
-
-        (a.unwrap_or_default() - b.unwrap_or_default()).to_shared_string()
-    });
-
-    api.on_desktop_environment(|| {
-        std::env::var("XDG_CURRENT_DESKTOP")
-            .unwrap_or_default()
-            .to_shared_string()
-    });
-
-    api.on_add_money(|a, b| {
-        let a = Money::from_str(&a);
-        let b = Money::from_str(&b);
-        debug_assert!(a.is_ok());
-        debug_assert!(b.is_ok());
-
-        (a.unwrap_or_default() + b.unwrap_or_default()).to_shared_string()
-    });
-
-    api.on_set_maximized({
-        let window = main_window.clone_strong();
-        move |maximized| {
-            let window = window.window();
-            window.set_maximized(maximized);
-            window.is_maximized()
-        }
-    });
-
-    api.on_minimize({
-        let window = main_window.clone_strong();
-        move || {
-            let window = window.window();
-            window.set_minimized(true);
-        }
-    });
-
-    api.on_format_money_without_symbol({
-        move |value| {
-            // Empty strings represent null values
-            if value.is_empty() {
-                return value;
-            }
-
-            let formatter = CurrencyFormatter::new();
-            match Money::from_str(&value) {
-                Ok(value) => formatter
-                    .format_money_without_symbol(value)
-                    .to_shared_string(),
-                Err(err) => {
-                    warn!("Error parsing Money: {err}");
-                    formatter
-                        .format_money_without_symbol(Money::ZERO)
-                        .to_shared_string()
-                }
-            }
-        }
-    });
-
-    api.on_window_size({
-        let window = main_window.as_weak();
-        move || {
-            if let Some(window) = window.upgrade() {
-                let window = window.window();
-                let size = window.size().to_logical(window.scale_factor());
-                return (size.height, size.width);
-            }
-            warn!("Empty window");
-            (0.0, 0.0)
-        }
-    });
-
-    api.on_window_position({
-        let window = main_window.as_weak();
-        move || {
-            if let Some(window) = window.upgrade() {
-                let window = window.window();
-                let pos = window.position().to_logical(window.scale_factor());
-                return (pos.x, pos.y);
-            }
-            warn!("Empty window");
-            (0.0, 0.0)
-        }
-    });
-
-    api.on_parse_date(|date| {
-        let date = Date::strptime("%Y-%m-%d", &date)
+    #[callback]
+    fn parse_date(&self, value: String) -> ui::Date {
+        let date = Date::strptime("%Y-%m-%d", &value)
             .inspect_err(|err| warn!("{err}"))
             .unwrap_or(ZonedDateTime::now().date());
 
@@ -133,31 +93,61 @@ pub fn bind(main_window: &ui::MainWindow) -> anyhow::Result<()> {
             month: date.month() as i32,
             day: date.day() as i32,
         }
-    });
+    }
 
-    api.on_parse_money(|value| {
-        Money::from_str(&value)
-            .context("Failed to parse Money")
-            .inspect_err(|err| warn!("{}", err.report()))
-            .unwrap_or_default()
-            .to_shared_string()
-    });
+    #[callback]
+    fn parse_money(&self, value: String) -> anyhow::Result<Money> {
+        Money::from_str(&value).context("Failed to parse Money")
+    }
 
-    api.on_today(|| ZonedDateTime::now().date().to_shared_string());
-    api.on_money_to_float(|money| {
-        Money::from_str(&money)
-            .context("Failed to parse Money")
-            .inspect_err(|err| warn!("{}", err.report()))
-            .unwrap_or_default()
-            .inner() as f32
-    });
-    api.on_money_to_int(|money| {
-        Money::from_str(&money)
-            .context("Failed to parse Money")
-            .inspect_err(|err| warn!("{}", err.report()))
-            .unwrap_or_default()
-            .inner() as i32 // FIXME: this is lossy, and large amounts will be clipped, anything over ~2400
-    });
-    api.on_int_to_money(|value| Money::from_scaled(value.into()).to_shared_string());
-    anyhow::Ok(())
+    #[callback]
+    fn today(&self) -> String {
+        ZonedDateTime::now().date().to_string()
+    }
+
+    #[callback]
+    fn money_to_float(&self, value: Money) -> f32 {
+        value.inner() as f32
+    }
+
+    #[callback]
+    fn money_to_int(&self, value: Money) -> i32 {
+        // FIXME: this is lossy, and large amounts will be clipped, anything over ~2400
+        value.inner() as i32
+    }
+
+    #[callback]
+    fn int_to_money(&self, value: i32) -> Money {
+        Money::from_scaled(value as i64)
+    }
+
+    #[callback]
+    fn desktop_environment(&self) -> String {
+        std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default()
+    }
+
+    #[callback]
+    fn set_maximized(&self, maximized: bool) -> bool {
+        self.window.window().set_maximized(maximized);
+        self.window.window().is_maximized()
+    }
+
+    #[callback]
+    fn minimize(&self) {
+        self.window.window().set_minimized(true);
+    }
+
+    #[callback]
+    fn window_size(&self) -> (f32, f32) {
+        let window = self.window.window();
+        let size = window.size().to_logical(window.scale_factor());
+        (size.width, size.height)
+    }
+
+    #[callback]
+    fn window_position(&self) -> (f32, f32) {
+        let window = self.window.window();
+        let pos = window.position().to_logical(window.scale_factor());
+        (pos.x, pos.y)
+    }
 }
