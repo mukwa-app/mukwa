@@ -302,23 +302,13 @@ fn close_sidebar() -> Result<()> {
     let groups: Vec<_> = category_state.get_category_groups().iter().collect();
     category_state.invoke_create_category(SharedString::from("Rent"), groups[1].id.clone());
 
-    ElementHandle::find_by_element_type_name(&app, "CategoryItem")
-        .next()
-        .unwrap()
-        .mock_single_click(PointerEventButton::Left);
+    let root_element = app.root_element();
+    root_element.find_by_type_name("CategoryItem").click();
 
     create_budget_target(&app, Money::new(50));
 
-    let sidebar = ElementHandle::find_by_element_type_name(&app, "SpendingPageSideBar")
-        .next()
-        .unwrap();
-
-    sidebar
-        .query_descendants()
-        .match_accessible_label("Close")
-        .find_first()
-        .unwrap()
-        .mock_single_click(PointerEventButton::Left);
+    let sidebar = root_element.find_by_type_name("SpendingPageSideBar");
+    sidebar.find_by_accessible_label("Close").click();
 
     assert!(
         ElementHandle::find_by_element_type_name(&app, "SpendingPageSideBar")

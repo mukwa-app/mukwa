@@ -293,8 +293,8 @@ component BudgetTarget inherits Section {
 component Breakdown inherits Section {
     in property <Category> category;
     property <Date> current-month: CategoryState.current-month;
-    property <string> left-to-spend: CategoryState.left-to-spend(category.id,current-month);
-    property <string> amount-left-over: CategoryState.left-to-spend(category.id,CalendarState.decrement-month(current-month));
+    property <string> left-to-spend: !category.id.is-empty ? CategoryState.left-to-spend(category.id,current-month) : "";
+    property <string> amount-left-over: !category.id.is-empty ? CategoryState.left-to-spend(category.id,CalendarState.decrement-month(current-month)) : "";
 
     HorizontalLayout {
         alignment: space-between;
@@ -336,7 +336,7 @@ component Breakdown inherits Section {
         }
 
         assigned-this-month := Text {
-            text: State.format-money(Api.sub-money(CategoryState.total-assigned(category.id, current-month), CategoryState.total-assigned(category.id, CalendarState.decrement-month(current-month))),Settings.currency-code);
+            text: !category.id.is-empty ? State.format-money(Api.sub-money(CategoryState.total-assigned(category.id, current-month), CategoryState.total-assigned(category.id, CalendarState.decrement-month(current-month))),Settings.currency-code) : "";
             color: Colors.textBody;
         }
     }
