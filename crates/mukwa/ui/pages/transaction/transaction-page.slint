@@ -358,7 +358,7 @@ component TransactionRow inherits TableRow {
 
     CategoryCell {
         width: parent.width / length;
-        category: CategoryState.get-category(transaction.category-id);
+        category: !transaction.category-id.is-empty ? CategoryState.get-category(transaction.category-id) : {};
         changed(value) => {
             TransactionState.set-transaction-category(transaction.id,value);
         }
@@ -471,7 +471,7 @@ component NewTransactionRow inherits VerticalLayout {
         CategoryCell {
             width: parent.width / length;
             transaction: transaction;
-            category: CategoryState.get-category(transaction.category-id);
+            category: !transaction.category-id.is-empty ? CategoryState.get-category(transaction.category-id) : {};
             changed(value) => {
                 transaction.category-id = value;
             }
