@@ -5,14 +5,13 @@ use crate::ui;
 use crate::ui::{MainWindow, TransactionState};
 use jiff::ZonedDateTime;
 use jiff::civil::Date;
-use mukwa_core::error::ErrorExt;
 use mukwa_core::service::{Service, Transaction};
 use mukwa_core::{Error, Money};
+use mukwa_macros::{callback, controller};
 use slint::{ComponentHandle, Global, Model, ModelRc, SharedString, ToSharedString, VecModel};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::str::FromStr;
-use tracing::warn;
 use uuid::Uuid;
 
 pub fn bind(app: &MainWindow, service: Service) -> crate::Result<()> {
@@ -26,6 +25,7 @@ struct TransactionController {
     service: Service,
 }
 
+#[controller(TransactionState<'a>)]
 impl TransactionController {
     pub fn bind(app: &MainWindow, service: &Service) -> crate::Result<Self> {
         let transaction_state: TransactionState = app.global();
@@ -44,289 +44,55 @@ impl TransactionController {
         transaction_state.set_all_transactions(ModelRc::new(VecModel::from(transactions_list)));
         transaction_state.set_selected_transactions(ModelRc::new(VecModel::default()));
 
-        transaction_state.on_select_transaction({
-            let transaction_state = transaction_state.as_weak();
-            move |id| {
-                let transaction_state = transaction_state.unwrap();
-                if transaction_state
-                    .get_selected_transactions()
-                    .iter()
-                    .find(|transaction_id| *transaction_id == id)
-                    .is_some()
-                {
-                    let selected_transactions: VecModel<_> = transaction_state
-                        .get_selected_transactions()
-                        .iter()
-                        .filter(|transaction_id| *transaction_id != id)
-                        .collect();
-                    transaction_state
-                        .set_selected_transactions(ModelRc::new(selected_transactions));
-                    return;
-                }
-                if let Err(err) = transaction_state.get_selected_transactions().push_row(id) {
-                    warn!("Failed to select transaction: {err}");
-                }
-            }
-        });
-
-        transaction_state.on_delete_selected_transactions({
-            let controller = controller.clone();
-            move || {
-                if let Err(err) = controller.delete_selected_transactions() {
-                    warn!("Failed to delete transactions: {err}");
-                }
-            }
-        });
-
-        transaction_state.on_delete_transaction({
-            let controller = controller.clone();
-            move |id| {
-                if let Err(err) = controller.delete_transaction(&id) {
-                    warn!("Failed to delete transaction: {err}");
-                }
-            }
-        });
-
-        transaction_state.on_search({
-            let controller = controller.clone();
-            move |query| {
-                if let Err(err) = controller.search(&query) {
-                    warn!("Failed to search transactions: {err}");
-                }
-            }
-        });
-
-        transaction_state.on_clear_search({
-            let controller = controller.clone();
-            move || {
-                controller
-                    .transaction_state
-                    .set_transactions(controller.transaction_state.get_all_transactions());
-            }
-        });
-
-        transaction_state.on_confirm_transaction({
-            let controller = controller.clone();
-            move |id| {
-                if let Err(err) = controller.confirm_transaction(&id) {
-                    warn!("Failed to confirm transaction: {err}");
-                }
-            }
-        });
-
-        transaction_state.on_set_transaction_category({
-            let controller = controller.clone();
-            move |id, category_id| {
-                if let Err(err) = controller.set_transaction_category(&id, &category_id) {
-                    warn!(
-                        "{}",
-                        Error::with_source("Failed to set transaction category", err).report()
-                    );
-                }
-            }
-        });
-
-        transaction_state.on_set_transaction_date({
-            let controller = controller.clone();
-            move |id, date| {
-                if let Err(err) = controller.set_transaction_date(&id, &date) {
-                    warn!("Failed to set transaction date: {err}");
-                }
-            }
-        });
-
-        transaction_state.on_set_transaction_outflow({
-            let controller = controller.clone();
-            move |id, amount| {
-                if let Err(err) = controller.set_transaction_outflow(&id, &amount) {
-                    warn!("Failed to set transaction outflow: {err}");
-                }
-            }
-        });
-
-        transaction_state.on_set_transaction_inflow({
-            let controller = controller.clone();
-            move |id, amount| {
-                if let Err(err) = controller.set_transaction_inflow(&id, &amount) {
-                    warn!("Failed to set transaction inflow: {err}");
-                }
-            }
-        });
-
-        transaction_state.on_set_transaction_account({
-            let controller = controller.clone();
-            move |id, account_id| {
-                if let Err(err) = controller.set_transaction_account(&id, &account_id) {
-                    warn!("Failed to set transaction account: {err}");
-                }
-            }
-        });
-
-        transaction_state.on_set_transaction_payee({
-            let controller = controller.clone();
-            move |id, account_id| {
-                if let Err(err) = controller.set_transaction_payee(&id, &account_id) {
-                    warn!("Failed to set transaction payee: {err}");
-                }
-            }
-        });
-
-        transaction_state.on_set_transaction_note({
-            let controller = controller.clone();
-            move |id, note| {
-                if let Err(err) = controller.set_transaction_note(&id, &note) {
-                    warn!("Failed to set transaction note: {err}");
-                }
-            }
-        });
-
-        transaction_state.on_create_transaction({
-            let controller = controller.clone();
-            move |opts| {
-                if let Err(err) = controller
-                    .create_transaction(opts)
-                    .context("Failed to create transaction")
-                {
-                    warn!("{}", err.report())
-                }
-            }
-        });
-
-        transaction_state.on_is_transaction_unconfirmed({
-            let controller = controller.clone();
-            move |id| {
-                // Special case for the new transaction row
-                if id == "placeholder-transaction" {
-                    return false;
-                }
-
-                match controller.is_transaction_unconfirmed(&id) {
-                    Ok(value) => value,
-                    Err(err) => {
-                        warn!(
-                            "{}",
-                            Error::with_source(
-                                "Failed to check if transaction is unconfirmed",
-                                err
-                            )
-                            .report()
-                        );
-                        false
-                    }
-                }
-            }
-        });
-
-        transaction_state.on_duplicate_transaction({
-            let controller = controller.clone();
-            move |id| {
-                if let Err(err) = controller
-                    .duplicate_transaction(&id)
-                    .context("Failed to duplicate transaction")
-                {
-                    warn!("{}", err.report());
-                }
-            }
-        });
-
-        transaction_state.on_create_correction_transaction({
-            let controller = controller.clone();
-            move |id, balance| {
-                if let Err(err) = controller
-                    .create_correction_transaction(&id, &balance)
-                    .context("Failed to create correction transaction")
-                {
-                    warn!("{}", err.report());
-                }
-            }
-        });
-
-        transaction_state.on_total_balance({
-            let transaction_state = transaction_state.as_weak();
-            move || {
-                let transaction_state = transaction_state.unwrap();
-                let mut total = Money::ZERO;
-                for transaction in transaction_state.get_all_transactions().iter() {
-                    total -= Money::from_str(transaction.outflow.as_str()).unwrap_or_default();
-                    total += Money::from_str(transaction.inflow.as_str()).unwrap_or_default();
-                }
-                total.to_shared_string()
-            }
-        });
-
-        transaction_state.on_audit_account({
-            let controller = controller.clone();
-            move |id| {
-                if let Err(err) = controller
-                    .audit_account(&id)
-                    .context("Failed to audit account")
-                {
-                    warn!("{}", err.report());
-                }
-            }
-        });
-
-        transaction_state.on_unlock_all_transactions({
-            let controller = controller.clone();
-            move |id| {
-                if let Err(err) = controller
-                    .unlock_all_transactions(&id)
-                    .context("Failed to unlock transactions")
-                {
-                    warn!("{}", err.report());
-                }
-            }
-        });
-
-        transaction_state.on_load_transactions({
-            let controller = controller.clone();
-            move || {
-                if let Err(err) = controller
-                    .load_transactions()
-                    .context("Failed to load transactions")
-                {
-                    warn!("{}", err.report())
-                }
-            }
-        });
-
+        controller.register_callbacks(app);
         Ok(controller)
     }
 
-    fn confirm_transaction(&self, id: &str) -> crate::Result<()> {
-        let id = Uuid::parse_str(id)?;
+    #[callback]
+    fn confirm_transaction(&self, id: Uuid) -> anyhow::Result<()> {
         self.service.confirm_transaction(id)?;
         self.load_transactions()?;
-        Ok(())
+        anyhow::Ok(())
     }
 
-    fn is_transaction_unconfirmed(&self, id: &str) -> crate::Result<bool> {
+    #[callback]
+    fn is_transaction_unconfirmed(&self, id: String) -> anyhow::Result<bool> {
+        // Special case for the new transaction row
+        if id == "placeholder-transaction" {
+            return anyhow::Ok(false);
+        }
+
+        let id = Uuid::parse_str(&id)?;
         let unconfirmed_transactions: HashSet<Uuid> = self
             .service
             .fetch_unconfirmed_transactions()?
             .iter()
             .copied()
             .collect();
-        let id = Uuid::parse_str(id)?;
-        Ok(unconfirmed_transactions.contains(&id))
+        anyhow::Ok(unconfirmed_transactions.contains(&id))
     }
 
-    fn delete_transaction(&self, id: &str) -> crate::Result<()> {
-        let id = Uuid::parse_str(id)?;
+    #[callback]
+    fn delete_transaction(&self, id: Uuid) -> anyhow::Result<()> {
         self.service.delete_transaction(id)?;
         self.load_transactions()?;
-        Ok(())
+        anyhow::Ok(())
     }
 
-    fn create_correction_transaction(&self, id: &str, balance: &str) -> crate::Result<()> {
-        let id = Uuid::parse_str(id)?;
-        let balance = Money::from_str(balance)?;
-        self.service.create_correction_transaction(id, balance)?;
+    #[callback]
+    fn create_correction_transaction(
+        &self,
+        account_id: Uuid,
+        balance: Money,
+    ) -> anyhow::Result<()> {
+        self.service
+            .create_correction_transaction(account_id, balance)?;
         self.load_transactions()?;
         Ok(())
     }
 
-    fn delete_selected_transactions(&self) -> crate::Result<()> {
+    #[callback]
+    fn delete_selected_transactions(&self) -> anyhow::Result<()> {
         let state = &self.transaction_state;
         let service = &self.service;
         if state.get_all_transactions_selected() {
@@ -357,10 +123,11 @@ impl TransactionController {
 
         state.set_all_transactions_selected(false);
         state.set_selected_transactions(ModelRc::new(VecModel::default()));
-        Ok(())
+        anyhow::Ok(())
     }
 
-    fn create_transaction(&self, opts: ui::CreateTransactionOpts) -> crate::Result<()> {
+    #[callback]
+    fn create_transaction(&self, opts: ui::CreateTransactionOpts) -> anyhow::Result<()> {
         let date = if opts.date.is_empty() {
             ZonedDateTime::now().date()
         } else {
@@ -424,16 +191,24 @@ impl TransactionController {
             .get_all_transactions()
             .insert_row(0, transaction.into())
             .map_err(|err| Error::with_source(&err.to_string(), err))?;
-        Ok(())
+        anyhow::Ok(())
     }
 
-    fn audit_account(&self, account_id: &str) -> crate::Result<()> {
-        self.service.audit_account(Uuid::parse_str(account_id)?)?;
+    #[callback]
+    fn audit_account(&self, account_id: Uuid) -> anyhow::Result<()> {
+        self.service.audit_account(account_id)?;
         self.load_transactions()?;
         Ok(())
     }
 
-    fn search(&self, query: &str) -> crate::Result<()> {
+    #[callback]
+    fn clear_search(&self) {
+        let transactions = self.transaction_state.get_all_transactions();
+        self.transaction_state.set_transactions(transactions);
+    }
+
+    #[callback]
+    fn search(&self, query: String) -> anyhow::Result<()> {
         // TODO: test that it doesnt load transactions
         // TODO: if it's empty then just add all transactions
         // TODO: for some reason / matches zero transactions
@@ -475,19 +250,54 @@ impl TransactionController {
         }
         self.transaction_state
             .set_transactions(ModelRc::new(VecModel::from(matched_transactions)));
-        Ok(())
+        anyhow::Ok(())
     }
 
-    fn duplicate_transaction(&self, id: &str) -> crate::Result<()> {
-        let id = Uuid::parse_str(id)?;
+    #[callback]
+    fn total_balance(&self) -> Money {
+        let mut total = Money::ZERO;
+        for transaction in self.transaction_state.get_all_transactions().iter() {
+            total -= Money::from_str(transaction.outflow.as_str()).unwrap_or_default();
+            total += Money::from_str(transaction.inflow.as_str()).unwrap_or_default();
+        }
+        total
+    }
+
+    #[callback]
+    fn select_transaction(&self, id: String) -> anyhow::Result<()> {
+        let transaction_state = &self.transaction_state;
+        if transaction_state
+            .get_selected_transactions()
+            .iter()
+            .find(|transaction_id| *transaction_id == id)
+            .is_some()
+        {
+            let selected_transactions: VecModel<_> = transaction_state
+                .get_selected_transactions()
+                .iter()
+                .filter(|transaction_id| *transaction_id != id)
+                .collect();
+            transaction_state.set_selected_transactions(ModelRc::new(selected_transactions));
+            return anyhow::Ok(());
+        }
+
+        transaction_state
+            .get_selected_transactions()
+            .push_row(id.to_shared_string())?;
+        anyhow::Ok(())
+    }
+
+    #[callback]
+    fn duplicate_transaction(&self, id: Uuid) -> anyhow::Result<()> {
         let transaction = self.service.duplicate_transaction(id)?;
         self.transaction_state
             .get_transactions()
             .push_row(transaction.into())
             .map_err(|err| Error::with_source(&err.to_string(), err))?;
-        Ok(())
+        anyhow::Ok(())
     }
 
+    #[callback]
     fn load_transactions(&self) -> crate::Result<()> {
         let transactions: Vec<ui::Transaction> = self
             .service
@@ -521,72 +331,71 @@ impl TransactionController {
             .set_all_transactions(ModelRc::new(Rc::new(VecModel::from(transactions))));
     }
 
-    fn set_transaction_date(&self, id: &str, date: &str) -> crate::Result<()> {
-        let id = Uuid::parse_str(id)?;
+    #[callback]
+    fn set_transaction_date(&self, id: Uuid, date: String) -> anyhow::Result<()> {
         let date = Date::strptime("%Y-%m-%d", date)?;
         let transaction = self.service.set_transaction_date(id, date)?;
         self.replace_transaction(transaction);
-        Ok(())
+        anyhow::Ok(())
     }
 
-    fn set_transaction_note(&self, id: &str, note: &str) -> crate::Result<()> {
-        let id = Uuid::parse_str(id)?;
-        let transaction = self.service.set_transaction_note(id, note)?;
+    #[callback]
+    fn set_transaction_note(&self, id: Uuid, note: String) -> anyhow::Result<()> {
+        let transaction = self.service.set_transaction_note(id, &note)?;
         self.replace_transaction(transaction);
-        Ok(())
+        anyhow::Ok(())
     }
 
-    fn set_transaction_account(&self, id: &str, account_id: &str) -> crate::Result<()> {
-        let id = Uuid::parse_str(id)?;
-        let account_id = Uuid::parse_str(account_id)?;
+    #[callback]
+    fn set_transaction_account(&self, id: Uuid, account_id: String) -> anyhow::Result<()> {
+        let account_id = Uuid::parse_str(&account_id)?;
         let transaction = self.service.set_transaction_account(id, account_id)?;
         self.replace_transaction(transaction);
-        Ok(())
+        anyhow::Ok(())
     }
 
-    fn set_transaction_payee(&self, id: &str, account_id: &str) -> crate::Result<()> {
-        let id = Uuid::parse_str(id)?;
-        let account_id = Uuid::parse_str(account_id)?;
+    #[callback]
+    fn set_transaction_payee(&self, id: Uuid, account_id: String) -> anyhow::Result<()> {
+        let account_id = Uuid::parse_str(&account_id)?;
         let transaction = self.service.set_transaction_payee(id, account_id)?;
         self.replace_transaction(transaction);
-        Ok(())
+        anyhow::Ok(())
     }
 
-    fn set_transaction_outflow(&self, id: &str, amount: &str) -> crate::Result<()> {
-        let id = Uuid::parse_str(id)?;
-        let amount = Money::from_str(amount)?;
+    #[callback]
+    fn set_transaction_outflow(&self, id: Uuid, amount: String) -> anyhow::Result<()> {
+        let amount = Money::from_str(&amount)?;
         let transaction = if amount.inner().is_negative() {
             self.service.set_transaction_inflow(id, amount.abs())?
         } else {
             self.service.set_transaction_outflow(id, amount.abs())?
         };
         self.replace_transaction(transaction);
-        Ok(())
+        anyhow::Ok(())
     }
 
-    fn set_transaction_inflow(&self, id: &str, amount: &str) -> crate::Result<()> {
-        let id = Uuid::parse_str(id)?;
-        let amount = Money::from_str(amount)?;
+    #[callback]
+    fn set_transaction_inflow(&self, id: Uuid, amount: String) -> anyhow::Result<()> {
+        let amount = Money::from_str(&amount)?;
         let transaction = if amount.inner().is_negative() {
             self.service.set_transaction_outflow(id, amount.abs())?
         } else {
             self.service.set_transaction_inflow(id, amount.abs())?
         };
         self.replace_transaction(transaction);
-        Ok(())
+        anyhow::Ok(())
     }
 
-    fn set_transaction_category(&self, id: &str, category_id: &str) -> crate::Result<()> {
-        let id = Uuid::parse_str(id).context("Failed to parse transaction id")?;
-        let category_id = Uuid::parse_str(category_id).context("Failed to parse category id")?;
+    #[callback]
+    fn set_transaction_category(&self, id: Uuid, category_id: Uuid) -> anyhow::Result<()> {
         let transaction = self.service.set_transaction_category(id, category_id)?;
         self.replace_transaction(transaction);
-        Ok(())
+        anyhow::Ok(())
     }
 
-    fn unlock_all_transactions(&self, id: &str) -> crate::Result<()> {
-        let id = Uuid::parse_str(id).context("Failed to parse transaction id")?;
-        self.service.unlock_all_transactions(id)?;
+    #[callback]
+    fn unlock_all_transactions(&self, account_id: Uuid) -> crate::Result<()> {
+        self.service.unlock_all_transactions(account_id)?;
         self.load_transactions()?;
         Ok(())
     }
