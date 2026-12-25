@@ -215,7 +215,7 @@ component BudgetTarget inherits Section {
     if has-target && !is-editing: VerticalLayout {
         alignment: start;
         spacing: 8px;
-        property <int> difference: Api.money-to-int(target) - Api.money-to-int(budget.amount);
+        property <int> difference: budget.amount.is-empty ? 0 : Api.money-to-int(target) - Api.money-to-int(budget.amount);
 
         Text {
             text: {
