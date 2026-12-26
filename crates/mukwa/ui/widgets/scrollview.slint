@@ -10,6 +10,7 @@ enum ScrollBarDirection {
 
 component ScrollBar {
     in-out property <color> thumb-color: Colors.surface0;
+    in-out property <color> thumb-hover-color: Colors.surface1;
     in-out property <length> maximum;
     in-out property <length> page-size;
     in-out property <length> value;
@@ -17,7 +18,7 @@ component ScrollBar {
 
     thumb := Rectangle {
         border-radius: 999px;
-        background: thumb-color;
+        background: touch-area.has-hover ? thumb-hover-color : thumb-color;
         x: direction == vertical ? 0 : (root.width - thumb.width) * (-root.value / root.maximum);
         y: direction == horizontal ? 0 : (root.height - thumb.height) * (-root.value / root.maximum);
         width: {
@@ -37,6 +38,11 @@ component ScrollBar {
                 return 0phx;
             }
             return max(min(32px,root.height),parent.height * (root.page-size / (root.maximum + root.page-size)));
+        }
+
+        animate background {
+            duration: 50ms;
+            easing: ease-in-out;
         }
     }
 
@@ -100,6 +106,7 @@ export component ScrollView {
     in-out property <length> content-height <=> flickable.content-height;
     in-out property <length> content-width <=> flickable.content-width;
     in-out property <color> scrollbar-thumb-color: Colors.surface2;
+    in-out property <color> scrollbar-thumb-hover-color: Colors.surface3;
     preferred-width: 100%;
     preferred-height: 100%;
 
@@ -118,6 +125,7 @@ export component ScrollView {
         x: flickable.x + flickable.width;
         y: flickable.y;
         thumb-color: scrollbar-thumb-color;
+        thumb-hover-color: scrollbar-thumb-hover-color;
         width: 6px;
         height: flickable.height;
         maximum: flickable.content-height - flickable.height;
@@ -128,6 +136,7 @@ export component ScrollView {
         x: flickable.x;
         y: flickable.y + flickable.height;
         thumb-color: scrollbar-thumb-color;
+        thumb-hover-color: scrollbar-thumb-hover-color;
         height: 6px;
         width: flickable.width;
         maximum: flickable.content-width - flickable.width;

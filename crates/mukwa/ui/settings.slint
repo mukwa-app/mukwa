@@ -173,15 +173,6 @@ export component SettingsDialog inherits PopupWindow {
     close-policy: close-on-click-outside;
     property <Section> active-section: general;
 
-    init => {
-        debug(self.x);
-        debug(self.y);
-        debug(self.width);
-        debug(self.height);
-        debug(Api.window-size());
-        debug(Api.window-position());
-    }
-
     Rectangle {
         background: Colors.page;
         border-radius: 20px;
