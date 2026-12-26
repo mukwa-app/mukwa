@@ -25,12 +25,11 @@ struct ApiController {
 #[controller(ui::Api<'a>)]
 impl ApiController {
     fn bind(window: &MainWindow) -> anyhow::Result<ApiController> {
-        let api = ui::Api::get(window);
-
         #[cfg(target_os = "linux")]
         if let Ok(desktop_env) = std::env::var("XDG_CURRENT_DESKTOP")
             && desktop_env == "GNOME"
         {
+            let api = ui::Api::get(window);
             let output = std::process::Command::new("sh")
                 .args([
                     "-c",
