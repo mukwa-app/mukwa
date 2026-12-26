@@ -140,7 +140,7 @@ impl ApiController {
     fn window_size(&self) -> (f32, f32) {
         let window = self.window.window();
         let size = window.size().to_logical(window.scale_factor());
-        (size.width, size.height)
+        (size.height, size.width)
     }
 
     #[callback]
@@ -148,5 +148,29 @@ impl ApiController {
         let window = self.window.window();
         let pos = window.position().to_logical(window.scale_factor());
         (pos.x, pos.y)
+    }
+}
+
+#[cfg(test)]
+mod test {
+    use anyhow::Ok;
+    use slint::LogicalSize;
+
+    use super::*;
+    use crate::ui::{Api, MainWindow};
+    #[test]
+    fn window_size_returns_correct_order() -> anyhow::Result<()> {
+        // The height must be returned first because slint
+        // orders them alphabetically
+
+        let window = MainWindow::new()?;
+        window.window().set_size(LogicalSize::new(250.0, 500.0));
+
+        ApiController::bind(&window)?;
+        let state = Api::get(&window);
+        let (height, width) = state.invoke_window_size();
+        assert_eq!(height, 500.0);
+        assert_eq!(width, 250.0);
+        Ok(())
     }
 }
