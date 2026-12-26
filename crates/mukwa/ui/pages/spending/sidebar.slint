@@ -162,7 +162,7 @@ component QuickAssign inherits Section {
 
 component BudgetTarget inherits Section {
     in property <Category> category;
-    property <Budget> budget: !category.id.is-empty ? CategoryState.get-budget(category.id, CategoryState.current-month) : {};
+    property <Budget> budget: !category.id.is-empty ? CategoryState.get-budget(category.id, CategoryState.current-month) : { };
     property <bool> form-active: false;
     property <bool> is-editing: false;
     property <bool> has-target: !category.id.is-empty ? CategoryState.has-budget-target(category.id) : false;
@@ -173,7 +173,7 @@ component BudgetTarget inherits Section {
         if !category.id.is-empty {
             has-target = CategoryState.has-budget-target(category.id);
         }
-        if has-target && !category.id.is-empty{
+        if has-target && !category.id.is-empty {
             target = CategoryState.get-budget-target(category.id);
         }
     }
