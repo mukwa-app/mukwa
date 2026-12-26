@@ -8,7 +8,7 @@ use jiff::civil::Date;
 use mukwa_core::Money;
 use mukwa_core::fmt::CurrencyFormatter;
 use mukwa_macros::{callback, controller};
-use slint::{ComponentHandle, Global};
+use slint::ComponentHandle;
 use std::{rc::Rc, str::FromStr};
 use tracing::warn;
 
@@ -29,6 +29,8 @@ impl ApiController {
         if let Ok(desktop_env) = std::env::var("XDG_CURRENT_DESKTOP")
             && desktop_env == "GNOME"
         {
+            use slint::Global;
+
             let api = ui::Api::get(window);
             let output = std::process::Command::new("sh")
                 .args([
@@ -154,15 +156,18 @@ impl ApiController {
 #[cfg(test)]
 mod test {
     use anyhow::Ok;
+    use slint::Global;
     use slint::LogicalSize;
 
     use super::*;
     use crate::ui::{Api, MainWindow};
+
     #[test]
     fn window_size_returns_correct_order() -> anyhow::Result<()> {
         // The height must be returned first because slint
         // orders them alphabetically
 
+        i_slint_backend_testing::init_no_event_loop();
         let window = MainWindow::new()?;
         window.window().set_size(LogicalSize::new(250.0, 500.0));
 
