@@ -159,6 +159,12 @@ impl ToSlintType<SharedString> for Uuid {
     }
 }
 
+impl ToSlintType<ui::Date> for Date {
+    fn to_slint_type(self) -> ui::Date {
+        self.into()
+    }
+}
+
 impl<T> ToSlintType<T> for T {
     fn to_slint_type(self) -> T {
         self
