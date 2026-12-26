@@ -150,7 +150,7 @@ component CategoryItem inherits VerticalLayout {
 
             Text {
                 width: 100px;
-                text: State.format-money(CategoryState.total-spent(budget.id),Settings.currency-code);
+                text: !budget.id.is-empty ? State.format-money(CategoryState.total-spent(budget.id),Settings.currency-code) : "";
                 color: Colors.textBody;
                 horizontal-alignment: end;
             }

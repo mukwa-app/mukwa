@@ -162,16 +162,20 @@ component QuickAssign inherits Section {
 
 component BudgetTarget inherits Section {
     in property <Category> category;
-    property <Budget> budget: CategoryState.get-budget(category.id, CategoryState.current-month);
+    property <Budget> budget: !category.id.is-empty ? CategoryState.get-budget(category.id, CategoryState.current-month) : { };
     property <bool> form-active: false;
     property <bool> is-editing: false;
-    property <bool> has-target: CategoryState.has-budget-target(category.id);
-    property <string> target: CategoryState.get-budget-target(category.id);
+    property <bool> has-target: !category.id.is-empty ? CategoryState.has-budget-target(category.id) : false;
+    property <string> target: has-target ? CategoryState.get-budget-target(category.id) : "";
     callback assigned();
 
     changed category => {
-        has-target = CategoryState.has-budget-target(category.id);
-        target = CategoryState.get-budget-target(category.id);
+        if !category.id.is-empty {
+            has-target = CategoryState.has-budget-target(category.id);
+        }
+        if has-target && !category.id.is-empty {
+            target = CategoryState.get-budget-target(category.id);
+        }
     }
 
     HorizontalLayout {
@@ -211,7 +215,7 @@ component BudgetTarget inherits Section {
     if has-target && !is-editing: VerticalLayout {
         alignment: start;
         spacing: 8px;
-        property <int> difference: Api.money-to-int(target) - Api.money-to-int(budget.amount);
+        property <int> difference: budget.amount.is-empty ? 0 : Api.money-to-int(target) - Api.money-to-int(budget.amount);
 
         Text {
             text: {
@@ -289,8 +293,8 @@ component BudgetTarget inherits Section {
 component Breakdown inherits Section {
     in property <Category> category;
     property <Date> current-month: CategoryState.current-month;
-    property <string> left-to-spend: CategoryState.left-to-spend(category.id,current-month);
-    property <string> amount-left-over: CategoryState.left-to-spend(category.id,CalendarState.decrement-month(current-month));
+    property <string> left-to-spend: !category.id.is-empty ? CategoryState.left-to-spend(category.id,current-month) : "";
+    property <string> amount-left-over: !category.id.is-empty ? CategoryState.left-to-spend(category.id,CalendarState.decrement-month(current-month)) : "";
 
     HorizontalLayout {
         alignment: space-between;
@@ -332,7 +336,7 @@ component Breakdown inherits Section {
         }
 
         assigned-this-month := Text {
-            text: State.format-money(Api.sub-money(CategoryState.total-assigned(category.id, current-month), CategoryState.total-assigned(category.id, CalendarState.decrement-month(current-month))),Settings.currency-code);
+            text: !category.id.is-empty ? State.format-money(Api.sub-money(CategoryState.total-assigned(category.id, current-month), CategoryState.total-assigned(category.id, CalendarState.decrement-month(current-month))),Settings.currency-code) : "";
             color: Colors.textBody;
         }
     }

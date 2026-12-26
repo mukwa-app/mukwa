@@ -5,6 +5,7 @@ use crate::ui::{AutoUpdater, AutoUpdaterState, MainWindow};
 use mukwa_core::auto_update::{Artifact, Manifest, Platform, Release};
 use mukwa_core::error::ErrorExt;
 use mukwa_core::{Error, log_dir};
+use mukwa_macros::{callback, controller};
 use semver::Version;
 use sha2::{Digest, Sha256};
 use slint::{ComponentHandle, Global};
@@ -32,6 +33,7 @@ struct AutoUpdateController {
     manifest_url: String,
 }
 
+#[controller(AutoUpdater<'a>)]
 impl AutoUpdateController {
     fn bind(app: &MainWindow) -> crate::Result<Self> {
         let update_dir = if cfg!(debug_assertions) {
@@ -52,15 +54,7 @@ impl AutoUpdateController {
                 "https://raw.githubusercontent.com/snubwoody/mukwa/refs/heads/main/release-manifest.json",
             ),
         };
-
-        updater.on_update_and_restart({
-            let controller = controller.clone();
-            move || {
-                if let Err(err) = controller.install_update().context("Failed to update app") {
-                    warn!("{}", err.report())
-                }
-            }
-        });
+        controller.register_callbacks(app);
 
         let _ = slint::spawn_local({
             let controller = controller.clone();
@@ -160,7 +154,8 @@ impl AutoUpdateController {
 
     /// Exits the app, installs the update and restarts the app. Restarting the app
     /// is delegated to the installer, so only binaries installed using InnoSetup will be restarted.
-    fn install_update(&self) -> crate::Result<()> {
+    #[callback]
+    fn update_and_restart(&self) -> crate::Result<()> {
         let path = self.update_dir.join("Mukwa-Update.exe");
         let absolute_path = path.canonicalize()?;
         let log_path = log_dir().join("inno-setup.log");

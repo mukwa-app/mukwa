@@ -173,6 +173,7 @@ impl Display for ColorScheme {
     }
 }
 
+/// Application settings.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(rename_all = "kebab-case")]
 pub struct Settings {

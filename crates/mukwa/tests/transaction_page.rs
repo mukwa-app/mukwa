@@ -392,22 +392,12 @@ fn create_simple_transaction() -> Result<()> {
         ElementHandle::find_by_element_type_name(&app, "NewTransactionRow").next();
     assert!(new_transaction_row.is_none());
 
-    let button = ElementHandle::find_by_accessible_label(&app, "New")
-        .next()
-        .unwrap();
+    let root_element = app.root_element();
+    let button = root_element.find_by_accessible_label("New");
+    button.click();
 
-    button.mock_single_click(PointerEventButton::Left);
-
-    let new_transaction_row = ElementHandle::find_by_element_type_name(&app, "NewTransactionRow")
-        .next()
-        .unwrap();
-
-    new_transaction_row
-        .query_descendants()
-        .match_predicate(|element| element.accessible_label() == Some(SharedString::from("Save")))
-        .find_first()
-        .unwrap()
-        .mock_single_click(PointerEventButton::Left);
+    let new_transaction_row = root_element.find_by_type_name("NewTransactionRow");
+    new_transaction_row.find_by_accessible_label("Save").click();
 
     let account = account_state.get_accounts().iter().next().unwrap();
     let transactions: Vec<_> = transaction_state.get_transactions().iter().collect();
