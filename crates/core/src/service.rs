@@ -1174,8 +1174,8 @@ impl Service {
         }
 
         let transaction = self.get_transaction(id)?;
-        if transaction.transaction_type() != TransactionType::Expense {
-            let error = Error::new("Invalid transaction type (only expenses can have a category)");
+        if transaction.transaction_type() == TransactionType::Transfer {
+            let error = Error::new("Invalid transaction type (transfers cannot have a category)");
             return Err(error);
         }
 

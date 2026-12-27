@@ -846,18 +846,19 @@ fn set_transaction_category() -> mukwa_core::Result<()> {
 }
 
 #[test]
-fn can_only_set_category_for_expenses() -> mukwa_core::Result<()> {
+fn cannot_only_set_category_for_transfers() -> mukwa_core::Result<()> {
     let connection = create_test_db();
 
     let service = Service::new(connection);
     let account = service.create_account("", AccountType::Cash)?;
+    let account2 = service.create_account("", AccountType::Cash)?;
 
     let group = service.create_category_group("")?;
     let category = service.create_category("", group.id)?;
     let transaction = service
-        .create_income()
+        .create_transfer()
         .amount(Money::new(300))
-        .account(account.id)
+        .accounts(account.id, account2.id)
         .submit()?;
     let result = service.set_transaction_category(transaction.id, category.id);
     assert!(result.is_err());
