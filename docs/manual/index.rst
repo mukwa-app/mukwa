@@ -6,7 +6,7 @@
 Mukwa Documentation
 ===================
 
-Welcome to Mukwa's documentation!
+Welcome to `Mukwa's <https://mukwa.wakunguma.com/>`_ documentation!
 
 .. toctree::
    :maxdepth: 2
@@ -19,6 +19,7 @@ Welcome to Mukwa's documentation!
    :caption: User Guide
 
    accounting
+   budgeting
 
 .. toctree::
    :maxdepth: 2
