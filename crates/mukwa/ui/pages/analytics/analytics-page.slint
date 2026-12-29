@@ -317,7 +317,7 @@ component PieChart inherits VerticalLayout {
     }
 }
 
-export component AnalyticsPage inherits HorizontalLayout {
+export component SpendingChart inherits HorizontalLayout {
     property <[PieChartSlice]> pie-chart-slices: AnalyticsApi.draw-pie-chart(500px, 500px,AnalyticsApi.current-date);
 
     VerticalLayout {
@@ -362,4 +362,8 @@ export component AnalyticsPage inherits HorizontalLayout {
     SideBar {
         pie-chart-slices: pie-chart-slices;
     }
+}
+
+export component AnalyticsPage inherits VerticalLayout {
+    SpendingChart {}
 }
