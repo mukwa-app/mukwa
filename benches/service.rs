@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Wakunguma Kalimukwa
 
 use criterion::{BatchSize, BenchmarkId, Criterion, criterion_group, criterion_main};
+use jiff::ZonedDateTime;
 use mukwa_core::Money;
 use mukwa_core::migrator::Migrator;
 use mukwa_core::service::{AccountType, Service};
@@ -35,7 +36,11 @@ fn account_balance(c: &mut Criterion) {
                     (service, account, temp)
                 },
                 |(service, account, _temp)| {
-                    black_box(service.account_balance(account.id).unwrap());
+                    black_box(
+                        service
+                            .account_balance(account.id, ZonedDateTime::now().date())
+                            .unwrap(),
+                    );
                 },
                 BatchSize::SmallInput,
             );

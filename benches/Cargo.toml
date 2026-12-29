@@ -17,4 +17,5 @@ path = "fmt.rs"
 criterion = "0.5.1"
 tempfile.workspace = true
 rusqlite.workspace = true
+jiff.workspace = true
 mukwa-core = { path = "../crates/core" }

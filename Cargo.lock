@@ -663,6 +663,7 @@ name = "benches"
 version = "0.4.2"
 dependencies = [
  "criterion",
+ "jiff",
  "mukwa-core",
  "rusqlite",
  "tempfile",
