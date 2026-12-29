@@ -2,35 +2,51 @@
 // Copyright (C) 2026 Wakunguma Kalimukwa
 
 import { Date, CalendarState } from "../../widgets/calendar.slint";
+import { Colors } from "../../colors.slint";
+
+export struct BarGroup {
+    assets: length,
+    debts: length,
+    label: string,
+}
 
 export global NetWorthController {
-    pure callback chart-groups(height: length, year: Date) -> [{ assets: length, debts: length }];
+    pure callback bar-groups(height: length, year: Date) -> [BarGroup];
     in property <length> chart-height;
 }
 
 export component NetWorth inherits HorizontalLayout {
     property <Date> current-date: CalendarState.today();
-    property <[{ assets: length, debts: length }]> bar-groups: NetWorthController.chart-groups(NetWorthController.chart-height, current-date);
+    property <[BarGroup]> bar-groups: NetWorthController.bar-groups(NetWorthController.chart-height, current-date);
     spacing: 32px;
 
     init => {
         NetWorthController.chart-height = self.height;
     }
 
-    for month in bar-groups: HorizontalLayout {
-        spacing: 12px;
-        cross-axis-alignment: end;
+    for group in bar-groups: VerticalLayout {
+        //cross-axis-alignment: center;
 
-        Rectangle {
-            // width: 15px;
-            height: month.assets;
-            background: blue;
+        HorizontalLayout {
+            spacing: 12px;
+            cross-axis-alignment: end;
+
+            Rectangle {
+                // width: 15px;
+                height: group.assets;
+                background: blue;
+            }
+
+            Rectangle {
+                // width: 15px;
+                height: group.debts;
+                background: red;
+            }
         }
 
-        Rectangle {
-            // width: 15px;
-            height: month.debts;
-            background: red;
+        Text {
+            text: group.label;
+            color: Colors.textMuted;
         }
     }
 }

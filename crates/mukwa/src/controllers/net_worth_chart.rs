@@ -3,12 +3,12 @@
 
 use std::collections::HashMap;
 
-use jiff::{Unit::Year, civil::Date};
+use jiff::civil::Date;
 use mukwa_core::{DateExt, Money, YearMonth, map_value, service::Service};
 use mukwa_macros::{callback, controller};
 
 use crate::ui::{self, MainWindow};
-use slint::{ModelRc, VecModel};
+use slint::{ModelRc, ToSharedString, VecModel};
 
 pub fn bind(window: &MainWindow, service: &Service) {
     NetWorthController::bind(window, service);
@@ -30,7 +30,7 @@ impl NetWorthController {
     }
 
     #[callback]
-    fn chart_groups(&self, height: f32, date: Date) -> anyhow::Result<ModelRc<(f32, f32)>> {
+    fn bar_groups(&self, height: f32, date: Date) -> anyhow::Result<ModelRc<ui::BarGroup>> {
         let net_worth = aggregate_net_worth(&self.service, date.year())?;
         let max_value: f32 = net_worth
             .iter()
@@ -44,7 +44,14 @@ impl NetWorthController {
         for item in net_worth {
             let assets = map_value(item.assets.inner() as f32, input_range, output_range);
             let debts = map_value(item.debts.inner() as f32, input_range, output_range);
-            values.push((assets, debts));
+            let date = jiff::civil::date(item.date.year(), item.date.month(), 1);
+            let label = date.strftime("%m/%Y");
+            let group = ui::BarGroup {
+                assets,
+                debts,
+                label: label.to_shared_string(),
+            };
+            values.push(group);
         }
         anyhow::Ok(ModelRc::new(VecModel::from(values)))
     }
