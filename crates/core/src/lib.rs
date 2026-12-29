@@ -142,3 +142,19 @@ pub fn log_dir() -> PathBuf {
         dirs::state_dir().unwrap().join("Mukwa/logs")
     }
 }
+
+pub fn map_value(mut value: f32, input_range: [f32; 2], output_range: [f32; 2]) -> f32 {
+    if value > input_range[1] {
+        value = input_range[1]
+    } else if value < input_range[0] {
+        value = input_range[0]
+    }
+
+    let input_span = input_range[1] - input_range[0];
+    if input_span == 0.0 {
+        return output_range[0];
+    }
+
+    let scale = (output_range[1] - output_range[0]) / input_span;
+    output_range[0] + (value - input_range[0]) * scale
+}

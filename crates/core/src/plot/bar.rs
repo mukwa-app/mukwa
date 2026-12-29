@@ -3,6 +3,8 @@
 
 use tiny_skia::{Color, FillRule, Paint, PathBuilder, Pixmap, Transform};
 
+use crate::map_value;
+
 #[derive(Clone, Debug)]
 pub struct GroupedBarChart {
     pub x: f32,
@@ -160,22 +162,6 @@ impl<const N: usize> From<[f32; N]> for BarGroup {
             series: value.to_vec(),
         }
     }
-}
-
-fn map_value(mut value: f32, input_range: [f32; 2], output_range: [f32; 2]) -> f32 {
-    if value > input_range[1] {
-        value = input_range[1]
-    } else if value < input_range[0] {
-        value = input_range[0]
-    }
-
-    let input_span = input_range[1] - input_range[0];
-    if input_span == 0.0 {
-        return output_range[0];
-    }
-
-    let scale = (output_range[1] - output_range[0]) / input_span;
-    output_range[0] + (value - input_range[0]) * scale
 }
 
 #[cfg(test)]
