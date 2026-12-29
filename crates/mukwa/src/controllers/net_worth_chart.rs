@@ -1,0 +1,98 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Wakunguma Kalimukwa
+
+use std::collections::HashMap;
+
+use jiff::{Unit::Year, civil::Date};
+use mukwa_core::{DateExt, Money, YearMonth, map_value, service::Service};
+use mukwa_macros::{callback, controller};
+
+use crate::ui::{self, MainWindow};
+use slint::{ModelRc, VecModel};
+
+pub fn bind(window: &MainWindow, service: &Service) {
+    NetWorthController::bind(window, service);
+}
+
+#[derive(Clone)]
+struct NetWorthController {
+    service: Service,
+}
+
+#[controller(ui::NetWorthController<'a>)]
+impl NetWorthController {
+    fn bind(window: &MainWindow, service: &Service) -> NetWorthController {
+        let controller = NetWorthController {
+            service: service.clone(),
+        };
+        controller.register_callbacks(window);
+        controller
+    }
+
+    #[callback]
+    fn chart_groups(&self, height: f32, date: Date) -> anyhow::Result<ModelRc<(f32, f32)>> {
+        let net_worth = aggregate_net_worth(&self.service, date.year())?;
+        let max_value: f32 = net_worth
+            .iter()
+            .map(|i| i.assets.max(i.assets))
+            .max()
+            .unwrap_or_default()
+            .inner() as f32;
+        let input_range = [0.0, max_value];
+        let output_range = [0.0, height];
+        let mut values = vec![];
+        for item in net_worth {
+            let assets = map_value(item.assets.inner() as f32, input_range, output_range);
+            let debts = map_value(item.debts.inner() as f32, input_range, output_range);
+            values.push((assets, debts));
+        }
+        anyhow::Ok(ModelRc::new(VecModel::from(values)))
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+struct NetWorth {
+    date: YearMonth,
+    assets: Money,
+    debts: Money,
+}
+
+/// Returns the total assets and debts per month for a given year.
+fn aggregate_net_worth(service: &Service, year: i16) -> anyhow::Result<Vec<NetWorth>> {
+    assert!(year >= -9999 && year <= 9999);
+    // TODO:
+    // - group by year
+    // - include credit expenses in debts and negative cash account balances
+    // - include positive credit balances in assets?
+    // - split into functions
+    // - test that the whole month is included
+    // - start at the first transaction date and stop at the last date
+
+    let accounts = service.fetch_accounts()?;
+    let mut assets: HashMap<YearMonth, Money> = HashMap::new();
+    let mut debts: HashMap<YearMonth, Money> = HashMap::new();
+
+    for month in 1..=12 {
+        let date = jiff::civil::date(year, month, 1).last_of_month();
+        for account in &accounts {
+            let balance = service.account_balance(account.id, date)?;
+            // TODO: what about positive balances on credit accounts
+            if balance > Money::ZERO {
+                assets.insert(date.year_month(), balance);
+            } else {
+                debts.insert(date.year_month(), balance.abs());
+            }
+        }
+    }
+
+    let mut net_worth: Vec<NetWorth> = vec![];
+    for month in 1..=12 {
+        let year_month = YearMonth::constant(year, month);
+        net_worth.push(NetWorth {
+            date: year_month,
+            assets: assets.get(&year_month).copied().unwrap_or_default(),
+            debts: debts.get(&year_month).copied().unwrap_or_default(),
+        });
+    }
+    anyhow::Ok(net_worth)
+}

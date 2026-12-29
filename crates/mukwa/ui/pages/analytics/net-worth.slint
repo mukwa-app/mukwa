@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Wakunguma Kalimukwa
+
+import { Date, CalendarState } from "../../widgets/calendar.slint";
+
+export global NetWorthController {
+    pure callback chart-groups(height: length, year: Date) -> [{ assets: length, debts: length }];
+    in property <length> chart-height;
+}
+
+export component NetWorth inherits HorizontalLayout {
+    property <Date> current-date: CalendarState.today();
+    property <[{ assets: length, debts: length }]> bar-groups: NetWorthController.chart-groups(NetWorthController.chart-height, current-date);
+    spacing: 32px;
+
+    init => {
+        NetWorthController.chart-height = self.height;
+    }
+
+    for month in bar-groups: HorizontalLayout {
+        spacing: 12px;
+        cross-axis-alignment: end;
+
+        Rectangle {
+            // width: 15px;
+            height: month.assets;
+            background: blue;
+        }
+
+        Rectangle {
+            // width: 15px;
+            height: month.debts;
+            background: red;
+        }
+    }
+}

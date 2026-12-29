@@ -9,6 +9,7 @@ import { IconButton, Button, PrimaryButton } from "../../widgets.slint";
 import { Date, CalendarState } from "../../widgets/calendar.slint";
 import { Checkbox } from "../../widgets/checkbox.slint";
 import { Icons } from "../../icons.slint";
+import { NetWorth } from "net-worth.slint";
 
 export struct PieChartSlice {
     fill: color,
@@ -364,6 +365,52 @@ export component SpendingChart inherits HorizontalLayout {
     }
 }
 
+
+enum Section {
+    spending-chart,
+    net-worth,
+}
+
+component Tab {
+    in property <string> text;
+    callback clicked();
+
+    TouchArea {
+        Text {
+            text: text;
+            color: Colors.textBody;
+        }
+
+        clicked => clicked();
+    }
+}
+
 export component AnalyticsPage inherits VerticalLayout {
-    SpendingChart {}
+    property <Section> section: spending-chart;
+
+    HorizontalLayout {
+        alignment: start;
+        padding: 12px;
+        spacing: 20px;
+        cross-axis-alignment: start;
+
+        Tab {
+            text: @tr("Spending chart");
+            clicked => {
+                section = spending-chart;
+            }
+        }
+
+        Tab {
+            text: @tr("Net worth");
+            clicked => {
+                section = net-worth;
+            }
+        }
+    }
+
+    match section {
+        spending-chart: SpendingChart { }
+        net-worth: NetWorth { }
+    }
 }
