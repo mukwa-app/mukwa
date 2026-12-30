@@ -381,20 +381,19 @@ component Tab {
     in property <bool> selected;
     callback clicked();
 
+    accessible-role: tab;
+    accessible-enabled: true;
+    accessible-item-selectable: true;
+    accessible-item-selected: selected;
+    accessible-action-default => clicked();
+
     TouchArea {
         VerticalLayout {
-            VerticalLayout {
-                padding: 12px;
+            padding: 12px;
 
-                Text {
-                    text: text;
-                    color: Colors.textBody;
-                }
-            }
-
-            if selected: Rectangle {
-                height: 3px;
-                background: Colors.accent;
+            Text {
+                text: text;
+                color: Colors.textBody;
             }
         }
 
@@ -402,26 +401,71 @@ component Tab {
     }
 }
 
-export component AnalyticsPage inherits VerticalLayout {
-    property <Section> section: spending-chart;
+component TabGroup {
+    property <length> border-x;
+    property <length> border-width;
+    in property <[string]> tabs;
+    in-out property <string> current-value: tabs[0];
+    callback selected(string);
 
-    HorizontalLayout {
+    width: 100%;
+    vertical-stretch: 0;
+    accessible-role: tab-list;
+    accessible-item-count: tabs.length;
+
+    VerticalLayout {
+        width: parent.width;
         alignment: start;
-        cross-axis-alignment: start;
-        vertical-stretch: 0;
 
-        Tab {
-            text: @tr("Spending chart");
-            selected: section == spending-chart;
-            clicked => {
-                section = spending-chart;
+        HorizontalLayout {
+            alignment: start;
+            cross-axis-alignment: start;
+            vertical-stretch: 0;
+            for tab[i] in tabs: Tab {
+                text: tab;
+                selected: current-value == tab;
+                init => {
+                    if i == 0 {
+                        border-width = self.width
+                    }
+                }
+                clicked => {
+                    border-x = self.x;
+                    border-width = self.width;
+                    selected(tab);
+                }
             }
         }
 
-        Tab {
-            text: @tr("Net worth");
-            selected: section == net-worth;
-            clicked => {
+        Rectangle {
+            Rectangle {
+                x: border-x;
+                width: border-width;
+                height: 3px;
+                background: Colors.accent;
+                animate width {
+                    duration: 200ms;
+                    easing: ease-in-out;
+                }
+                animate x {
+                    duration: 250ms;
+                    easing: ease-in-out;
+                }
+            }
+        }
+    }
+}
+
+export component AnalyticsPage inherits VerticalLayout {
+    property <Section> section: spending-chart;
+
+    TabGroup {
+        tabs: [@tr("Spending chart"), @tr("Net worth")];
+        selected(tab) => {
+            if tab == @tr("Spending chart") {
+                section = spending-chart;
+            }
+            if tab == @tr("Net worth") {
                 section = net-worth;
             }
         }
