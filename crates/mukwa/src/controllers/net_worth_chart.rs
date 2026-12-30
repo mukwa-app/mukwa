@@ -86,7 +86,7 @@ struct NetWorth {
 
 /// Returns the total assets and debts per month for a given year.
 fn aggregate_net_worth(service: &Service, year: i16) -> anyhow::Result<Vec<NetWorth>> {
-    assert!(year >= -9999 && year <= 9999);
+    assert!((-9999..=9999).contains(&year));
     // TODO:
     // - group by year
     // - include credit expenses in debts and negative cash account balances
