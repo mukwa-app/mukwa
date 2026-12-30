@@ -8,7 +8,7 @@ use mukwa_core::{DateExt, Money, YearMonth, map_value, service::Service};
 use mukwa_macros::{callback, controller};
 
 use crate::ui::{self, MainWindow};
-use slint::{ModelRc, ToSharedString, VecModel};
+use slint::{ModelRc, SharedString, ToSharedString, VecModel};
 
 pub fn bind(window: &MainWindow, service: &Service) {
     NetWorthController::bind(window, service);
@@ -27,6 +27,26 @@ impl NetWorthController {
         };
         controller.register_callbacks(window);
         controller
+    }
+
+    #[callback]
+    fn vertical_labels(&self, height: f32, date: Date) -> anyhow::Result<ModelRc<SharedString>> {
+        if height <= 0.0 {
+            return anyhow::Ok(ModelRc::default());
+        }
+
+        let net_worth = aggregate_net_worth(&self.service, date.year())?;
+        let max_value = net_worth
+            .iter()
+            .map(|i| i.assets.max(i.assets))
+            .max()
+            .unwrap_or_default();
+        let step = max_value.inner() / 10;
+        let labels: Vec<_> = (0..10)
+            .map(|i| Money::from_scaled(i * step).to_shared_string())
+            .rev()
+            .collect();
+        anyhow::Ok(ModelRc::new(VecModel::from(labels)))
     }
 
     #[callback]
