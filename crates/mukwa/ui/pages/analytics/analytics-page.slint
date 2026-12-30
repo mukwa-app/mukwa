@@ -378,7 +378,14 @@ enum Section {
 
 component Tab {
     in property <string> text;
+    in property <bool> selected;
     callback clicked();
+
+    accessible-role: tab;
+    accessible-enabled: true;
+    accessible-item-selectable: true;
+    accessible-item-selected: selected;
+    accessible-action-default => clicked();
 
     TouchArea {
         VerticalLayout {
@@ -398,10 +405,13 @@ component TabGroup {
     property <length> border-x;
     property <length> border-width;
     in property <[string]> tabs;
+    in-out property <string> current-value: tabs[0];
     callback selected(string);
 
     width: 100%;
     vertical-stretch: 0;
+    accessible-role: tab-list;
+    accessible-item-count: tabs.length;
 
     VerticalLayout {
         width: parent.width;
@@ -413,6 +423,7 @@ component TabGroup {
             vertical-stretch: 0;
             for tab[i] in tabs: Tab {
                 text: tab;
+                selected: current-value == tab;
                 init => {
                     if i == 0 {
                         border-width = self.width
