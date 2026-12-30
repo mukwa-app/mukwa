@@ -443,9 +443,13 @@ component TabGroup {
                 width: border-width;
                 height: 3px;
                 background: Colors.accent;
-                animate width, x {
+                animate width {
+                    duration: 200ms;
+                    easing: ease-in-out;
+                }
+                animate x {
                     duration: 250ms;
-                    easing: ease-in-circ;
+                    easing: ease-in-out;
                 }
             }
         }
