@@ -1,0 +1,92 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Wakunguma Kalimukwa
+
+import { Date, CalendarState } from "../../widgets/calendar.slint";
+import { Colors } from "../../colors.slint";
+import { State, AccountState } from "../../globals.slint";
+import { Settings } from "../../settings.slint";
+import { FontSize } from "../../theme.slint";
+
+export struct BarGroup {
+    assets: length,
+    debts: length,
+    label: string,
+}
+
+export global NetWorthController {
+    pure callback bar-groups(height: length, year: Date) -> [BarGroup];
+    pure callback vertical-labels(height: length, year: Date) -> [string];
+    in property <length> chart-height;
+}
+
+component Chart inherits HorizontalLayout {
+    in property <Date> current-date;
+    property <[BarGroup]> bar-groups: NetWorthController.bar-groups(NetWorthController.chart-height, current-date);
+    spacing: 32px;
+
+    init => {
+        NetWorthController.chart-height = self.height - 240px;
+    }
+
+    VerticalLayout {
+        spacing: 12px;
+        alignment: space-between;
+        property <[string]> labels: NetWorthController.vertical-labels(NetWorthController.chart-height, current-date);
+
+        for label in labels: Text {
+            text: State.format-money(label, Settings.currency-code);
+            color: Colors.textBody;
+        }
+    }
+
+    for group in bar-groups: VerticalLayout {
+        alignment: end;
+
+        HorizontalLayout {
+            spacing: 12px;
+            cross-axis-alignment: end;
+
+            Rectangle {
+                height: group.assets;
+                background: blue;
+            }
+
+            Rectangle {
+                height: group.debts;
+                background: red;
+            }
+        }
+
+        Text {
+            text: group.label;
+            color: Colors.textMuted;
+        }
+    }
+}
+
+export component NetWorth inherits VerticalLayout {
+    property <Date> current-date: CalendarState.today();
+
+    VerticalLayout {
+        alignment: start;
+        spacing: 8px;
+        vertical-stretch: 0;
+
+        Text {
+            text: @tr("Net Worth");
+            color: Colors.textBody;
+        }
+
+        net-worth := Text {
+            text: State.format-money(AccountState.total-balance(),Settings.currency-code);
+            color: Colors.textHeading;
+            font-size: FontSize.heading-sm;
+            font-weight: FontWeight.semi-bold;
+        }
+    }
+
+    Chart {
+        vertical-stretch: 1;
+        current-date: current-date;
+    }
+}

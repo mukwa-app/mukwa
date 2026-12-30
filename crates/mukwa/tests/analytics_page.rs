@@ -3,15 +3,16 @@
 
 use i_slint_backend_testing::{ElementHandle, ElementRoot};
 use jiff::{ToSpan, ZonedDateTime, civil::date};
-use mukwa::testing::ElementHandleExt;
+use mukwa::testing::{ElementHandleExt, assert_exists};
 use mukwa::ui::{
-    AnalyticsApi, CategoryState, CreateTransactionOpts, MainWindow, Settings, TransactionState,
+    AccountState, AnalyticsApi, CategoryState, CreateTransactionOpts, MainWindow, Settings,
+    TransactionState,
 };
 use mukwa_core::create_test_db;
 use mukwa_core::service::{Service, TransactionKind};
 use mukwa_core::{Currency, Money, fmt::CurrencyFormatter, service::AccountType};
-use slint::PhysicalSize;
 use slint::{ComponentHandle, Model, SharedString, ToSharedString, platform::PointerEventButton};
+use slint::{Global, PhysicalSize};
 
 use anyhow::{Ok, Result};
 use mukwa::{SettingsStore, controllers};
@@ -560,4 +561,73 @@ fn category_filter_helper_text() -> Result<()> {
             .is_some()
     );
     Ok(())
+}
+
+#[test]
+fn bar_chart_shows_net_worth() -> anyhow::Result<()> {
+    let (app, service) = setup()?;
+    let cash_account = service.create_account("", AccountType::Cash)?;
+    let credit_account = service.create_account("", AccountType::Credit)?;
+    service
+        .create_income()
+        .account(cash_account.id)
+        .amount(Money::new(500))
+        .submit()?;
+    service
+        .create_expense()
+        .account(credit_account.id)
+        .amount(Money::new(200))
+        .submit()?;
+
+    let account_state = AccountState::get(&app);
+    account_state.invoke_load_accounts();
+
+    let root_element = app.root_element();
+    root_element.find_by_accessible_label("Analytics").click();
+    root_element.find_by_accessible_label("Net worth").click();
+
+    let net_worth_section = root_element.find_by_type_name("NetWorth");
+    assert_exists(&net_worth_section, "Net Worth");
+
+    let settings = Settings::get(&app);
+    settings.set_currency_code("CAD".to_shared_string());
+    let formatter = CurrencyFormatter::with_currency(Currency::CAD);
+
+    let net_worth = net_worth_section.find_by_id("NetWorth::net-worth");
+    assert_eq!(
+        net_worth.accessible_label().unwrap(),
+        formatter.format_money(Money::new(300))?.as_str()
+    );
+    anyhow::Ok(())
+}
+
+#[test]
+fn bar_chart_month_labels() -> anyhow::Result<()> {
+    let (app, service) = setup()?;
+    let cash_account = service.create_account("", AccountType::Cash)?;
+    let credit_account = service.create_account("", AccountType::Credit)?;
+    service
+        .create_income()
+        .account(cash_account.id)
+        .amount(Money::new(500))
+        .submit()?;
+    service
+        .create_expense()
+        .account(credit_account.id)
+        .amount(Money::new(200))
+        .submit()?;
+
+    let root_element = app.root_element();
+    root_element.find_by_accessible_label("Analytics").click();
+    root_element.find_by_accessible_label("Net worth").click();
+    let net_worth_section = root_element.find_by_type_name("NetWorth");
+    let year = ZonedDateTime::now().date().year();
+
+    for month in 1..=9 {
+        assert_exists(&net_worth_section, &format!("0{month}/{year}"));
+    }
+    assert_exists(&net_worth_section, &format!("10/{year}"));
+    assert_exists(&net_worth_section, &format!("11/{year}"));
+    assert_exists(&net_worth_section, &format!("12/{year}"));
+    anyhow::Ok(())
 }

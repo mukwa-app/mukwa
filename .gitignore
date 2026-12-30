@@ -3,6 +3,7 @@
 .mukwa/
 /bin/
 temp/
+proptest-regressions/
 
 # IDE settings
 .idea/

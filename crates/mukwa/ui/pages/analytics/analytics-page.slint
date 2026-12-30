@@ -1,14 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Wakunguma Kalimukwa
 
-import { Colors } from "../colors.slint";
-import { FontSize } from "../theme.slint";
-import { State, Api, CategoryState, TransactionState } from "../globals.slint";
-import { Settings } from "../settings.slint";
-import { IconButton, Button, PrimaryButton } from "../widgets.slint";
-import { Date, CalendarState } from "../widgets/calendar.slint";
-import { Checkbox } from "../widgets/checkbox.slint";
-import { Icons } from "../icons.slint";
+import { Colors } from "../../colors.slint";
+import { FontSize } from "../../theme.slint";
+import {
+    State,
+    Api,
+    CategoryState,
+    TransactionState,
+} from "../../globals.slint";
+import { Settings } from "../../settings.slint";
+import { IconButton, Button, PrimaryButton } from "../../widgets.slint";
+import { Date, CalendarState } from "../../widgets/calendar.slint";
+import { Checkbox } from "../../widgets/checkbox.slint";
+import { Icons } from "../../icons.slint";
+import { NetWorth } from "net-worth.slint";
 
 export struct PieChartSlice {
     fill: color,
@@ -317,7 +323,7 @@ component PieChart inherits VerticalLayout {
     }
 }
 
-export component AnalyticsPage inherits HorizontalLayout {
+export component SpendingChart inherits HorizontalLayout {
     property <[PieChartSlice]> pie-chart-slices: AnalyticsApi.draw-pie-chart(500px, 500px,AnalyticsApi.current-date);
 
     VerticalLayout {
@@ -361,5 +367,72 @@ export component AnalyticsPage inherits HorizontalLayout {
 
     SideBar {
         pie-chart-slices: pie-chart-slices;
+    }
+}
+
+
+enum Section {
+    spending-chart,
+    net-worth,
+}
+
+component Tab {
+    in property <string> text;
+    in property <bool> selected;
+    callback clicked();
+
+    TouchArea {
+        VerticalLayout {
+            VerticalLayout {
+                padding: 12px;
+
+                Text {
+                    text: text;
+                    color: Colors.textBody;
+                }
+            }
+
+            if selected: Rectangle {
+                height: 3px;
+                background: Colors.accent;
+            }
+        }
+
+        clicked => clicked();
+    }
+}
+
+export component AnalyticsPage inherits VerticalLayout {
+    property <Section> section: spending-chart;
+
+    HorizontalLayout {
+        alignment: start;
+        cross-axis-alignment: start;
+        vertical-stretch: 0;
+
+        Tab {
+            text: @tr("Spending chart");
+            selected: section == spending-chart;
+            clicked => {
+                section = spending-chart;
+            }
+        }
+
+        Tab {
+            text: @tr("Net worth");
+            selected: section == net-worth;
+            clicked => {
+                section = net-worth;
+            }
+        }
+    }
+
+    match section {
+        spending-chart: SpendingChart {
+            vertical-stretch: 1;
+        }
+        net-worth: NetWorth {
+            vertical-stretch: 1;
+        }
     }
 }

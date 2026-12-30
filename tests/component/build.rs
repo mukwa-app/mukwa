@@ -43,7 +43,7 @@ struct TestCase {
 
 fn main() {
     unsafe {
-        std::env::set_var("SLINT_ENABLE_EXPERIMENTAL_FEATURES", "closures");
+        std::env::set_var("SLINT_ENABLE_EXPERIMENTAL_FEATURES", "closures,match");
     }
 
     println!("cargo:rerun-if-changed=../../crates/mukwa/ui");

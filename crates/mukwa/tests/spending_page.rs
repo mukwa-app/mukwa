@@ -6,7 +6,7 @@ use i_slint_backend_testing::{
 };
 use jiff::civil::Date;
 use jiff::{ToSpan, ZonedDateTime};
-use mukwa::testing::{self, ElementHandleExt, find_by_accessible_label, find_by_type_name};
+use mukwa::testing::{self, *};
 use mukwa::ui::{CategoryState, MainWindow, Settings};
 use mukwa::{SettingsStore, controllers};
 use mukwa_core::service::{AccountType, CreateBudgetOpts};
@@ -34,40 +34,6 @@ fn setup() -> Result<(MainWindow, Service)> {
         .mock_single_click(PointerEventButton::Left);
 
     Ok((app, service))
-}
-
-/// Asserts that an element with the accessible label exists.
-fn assert_exists(handle: &ElementHandle, accessible_label: &str) {
-    // TODO:
-    // To make this more generic without having to write extra function,
-    // this function could accept an Into<Parameter> that could be any
-    // one of the following
-    // - &str: For accessible labels
-    // - ElementId: For accessible ids
-    // - slint::AccessibleRole: For accessible roles
-
-    let element = handle
-        .query_descendants()
-        .match_accessible_label(accessible_label)
-        .find_first();
-    assert!(
-        element.is_some(),
-        "No element with accessible label '{}' was not found",
-        accessible_label
-    );
-}
-
-/// Asserts that an element with the accessible label does not exist.
-fn assert_not_exists(handle: &ElementHandle, accessible_label: &str) {
-    let element = handle
-        .query_descendants()
-        .match_accessible_label(accessible_label)
-        .find_first();
-    assert!(
-        element.is_none(),
-        "Element with accessible label '{}' exists",
-        accessible_label
-    );
 }
 
 /// Opens the budget target form, enters the `amount` in the text field and creates a new

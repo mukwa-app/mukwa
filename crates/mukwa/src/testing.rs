@@ -139,3 +139,38 @@ pub fn find_by_type_name(element: &ElementHandle, type_name: &str) -> ElementHan
 pub fn find_all_by_type_name(element: &ElementHandle, type_name: &str) -> Vec<ElementHandle> {
     element.find_all_by_type_name(type_name)
 }
+
+/// Asserts that an element with the accessible label exists.
+#[track_caller]
+pub fn assert_exists(handle: &ElementHandle, accessible_label: &str) {
+    // TODO:
+    // To make this more generic without having to write extra functions,
+    // this function could accept an Into<Parameter> that could be any
+    // one of the following
+    // - &str: For accessible labels
+    // - ElementId: For accessible ids
+    // - slint::AccessibleRole: For accessible roles
+
+    let element = handle
+        .query_descendants()
+        .match_accessible_label(accessible_label)
+        .find_first();
+    assert!(
+        element.is_some(),
+        "No element with accessible label '{}' was not found",
+        accessible_label
+    );
+}
+
+/// Asserts that an element with the accessible label does not exist.
+pub fn assert_not_exists(handle: &ElementHandle, accessible_label: &str) {
+    let element = handle
+        .query_descendants()
+        .match_accessible_label(accessible_label)
+        .find_first();
+    assert!(
+        element.is_none(),
+        "Element with accessible label '{}' exists",
+        accessible_label
+    );
+}

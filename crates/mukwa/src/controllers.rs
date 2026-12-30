@@ -14,6 +14,7 @@ mod calendar;
 mod category;
 mod global;
 mod import_csv;
+mod net_worth_chart;
 mod settings;
 mod transaction;
 
@@ -33,5 +34,6 @@ pub fn bind_all(
     category::bind(window, service)?;
     transaction::bind(window, service.clone())?;
     auto_update::bind(window)?;
+    net_worth_chart::bind(window, service);
     anyhow::Ok(())
 }
