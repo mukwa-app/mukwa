@@ -77,7 +77,7 @@ export component NetWorth inherits VerticalLayout {
             color: Colors.textBody;
         }
 
-        Text {
+        net-worth := Text {
             text: State.format-money(AccountState.total-balance(),Settings.currency-code);
             color: Colors.textHeading;
             font-size: FontSize.heading-sm;
