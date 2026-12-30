@@ -373,12 +373,23 @@ enum Section {
 
 component Tab {
     in property <string> text;
+    in property <bool> selected;
     callback clicked();
 
     TouchArea {
-        Text {
-            text: text;
-            color: Colors.textBody;
+        VerticalLayout {
+            VerticalLayout {
+                padding: 12px;
+                Text {
+                    text: text;
+                    color: Colors.textBody;
+                }
+            }
+
+            if selected: Rectangle {
+                height: 3px;
+                background: Colors.accent;
+            }
         }
 
         clicked => clicked();
@@ -390,13 +401,12 @@ export component AnalyticsPage inherits VerticalLayout {
 
     HorizontalLayout {
         alignment: start;
-        padding: 12px;
-        spacing: 20px;
         cross-axis-alignment: start;
         vertical-stretch: 0;
 
         Tab {
             text: @tr("Spending chart");
+            selected: section == spending-chart;
             clicked => {
                 section = spending-chart;
             }
@@ -404,6 +414,7 @@ export component AnalyticsPage inherits VerticalLayout {
 
         Tab {
             text: @tr("Net worth");
+            selected: section == net-worth;
             clicked => {
                 section = net-worth;
             }
