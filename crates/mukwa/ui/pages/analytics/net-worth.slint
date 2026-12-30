@@ -3,8 +3,9 @@
 
 import { Date, CalendarState } from "../../widgets/calendar.slint";
 import { Colors } from "../../colors.slint";
-import { State } from "../../globals.slint";
+import { State, AccountState } from "../../globals.slint";
 import { Settings } from "../../settings.slint";
+import { FontSize } from "../../theme.slint";
 
 export struct BarGroup {
     assets: length,
@@ -24,7 +25,7 @@ component Chart inherits HorizontalLayout {
     spacing: 32px;
 
     init => {
-        NetWorthController.chart-height = self.height - 24px;
+        NetWorthController.chart-height = self.height - 240px;
     }
 
     VerticalLayout {
@@ -63,10 +64,29 @@ component Chart inherits HorizontalLayout {
     }
 }
 
-export component NetWorth inherits HorizontalLayout {
+export component NetWorth inherits VerticalLayout {
     property <Date> current-date: CalendarState.today();
 
+    VerticalLayout {
+        alignment: start;
+        spacing: 8px;
+        vertical-stretch: 0;
+
+        Text {
+            text: @tr("Net Worth");
+            color: Colors.textBody;
+        }
+
+        Text {
+            text: State.format-money(AccountState.total-balance(),Settings.currency-code);
+            color: Colors.textHeading;
+            font-size: FontSize.heading-sm;
+            font-weight: FontWeight.semi-bold;
+        }
+    }
+
     Chart {
+        vertical-stretch: 1;
         current-date: current-date;
     }
 }

@@ -393,6 +393,7 @@ export component AnalyticsPage inherits VerticalLayout {
         padding: 12px;
         spacing: 20px;
         cross-axis-alignment: start;
+        vertical-stretch: 0;
 
         Tab {
             text: @tr("Spending chart");
@@ -410,7 +411,11 @@ export component AnalyticsPage inherits VerticalLayout {
     }
 
     match section {
-        spending-chart: SpendingChart { }
-        net-worth: NetWorth { }
+        spending-chart: SpendingChart {
+            vertical-stretch: 1;
+        }
+        net-worth: NetWorth {
+            vertical-stretch: 1;
+        }
     }
 }
