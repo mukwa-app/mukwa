@@ -18,8 +18,8 @@ export global NetWorthController {
     in property <length> chart-height;
 }
 
-export component NetWorth inherits HorizontalLayout {
-    property <Date> current-date: CalendarState.today();
+component Chart inherits HorizontalLayout {
+    in property <Date> current-date;
     property <[BarGroup]> bar-groups: NetWorthController.bar-groups(NetWorthController.chart-height, current-date);
     spacing: 32px;
 
@@ -60,5 +60,13 @@ export component NetWorth inherits HorizontalLayout {
             text: group.label;
             color: Colors.textMuted;
         }
+    }
+}
+
+export component NetWorth inherits HorizontalLayout {
+    property <Date> current-date: CalendarState.today();
+
+    Chart {
+        current-date: current-date;
     }
 }
