@@ -96,10 +96,19 @@ fn aggregate_net_worth(service: &Service, year: i16) -> anyhow::Result<Vec<NetWo
     // - start at the first transaction date and stop at the last date
 
     let accounts = service.fetch_accounts()?;
+    let mut transactions = service.fetch_transactions()?;
+    if transactions.is_empty() || accounts.is_empty() {
+        return anyhow::Ok(Vec::new());
+    }
+
+    transactions.sort_by_key(|t| t.date);
+    let start_date = transactions[0].date;
+    let end_date = transactions.last().unwrap().date;
+
     let mut assets: HashMap<YearMonth, Money> = HashMap::new();
     let mut debts: HashMap<YearMonth, Money> = HashMap::new();
 
-    for month in 1..=12 {
+    for month in start_date.month()..=end_date.month() {
         let date = jiff::civil::date(year, month, 1).last_of_month();
         for account in &accounts {
             let balance = service.account_balance(account.id, date)?;
@@ -113,7 +122,7 @@ fn aggregate_net_worth(service: &Service, year: i16) -> anyhow::Result<Vec<NetWo
     }
 
     let mut net_worth: Vec<NetWorth> = vec![];
-    for month in 1..=12 {
+    for month in start_date.month()..=end_date.month() {
         let year_month = YearMonth::constant(year, month);
         net_worth.push(NetWorth {
             date: year_month,

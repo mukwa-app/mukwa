@@ -609,25 +609,42 @@ fn bar_chart_month_labels() -> anyhow::Result<()> {
     service
         .create_income()
         .account(cash_account.id)
+        .date(date(2026, 11, 17))
         .amount(Money::new(500))
         .submit()?;
     service
         .create_expense()
         .account(credit_account.id)
         .amount(Money::new(200))
+        .date(date(2026, 12, 1))
         .submit()?;
 
     let root_element = app.root_element();
     root_element.find_by_accessible_label("Analytics").click();
     root_element.find_by_accessible_label("Net worth").click();
-    let net_worth_section = root_element.find_by_type_name("NetWorth");
-    let year = ZonedDateTime::now().date().year();
 
-    for month in 1..=9 {
-        assert_exists(&net_worth_section, &format!("0{month}/{year}"));
-    }
-    assert_exists(&net_worth_section, &format!("10/{year}"));
-    assert_exists(&net_worth_section, &format!("11/{year}"));
-    assert_exists(&net_worth_section, &format!("12/{year}"));
+    let net_worth_section = root_element.find_by_type_name("NetWorth");
+    assert_exists(&net_worth_section, "11/2026");
+    assert_exists(&net_worth_section, "12/2026");
+    anyhow::Ok(())
+}
+
+#[test]
+fn bar_chart_does_not_panic_with_no_accounts() -> anyhow::Result<()> {
+    let (app, _) = setup()?;
+    let root_element = app.root_element();
+    root_element.find_by_accessible_label("Analytics").click();
+    root_element.find_by_accessible_label("Net worth").click();
+    anyhow::Ok(())
+}
+
+#[test]
+fn bar_chart_does_not_panic_with_no_transactions() -> anyhow::Result<()> {
+    let (app, service) = setup()?;
+    let _ = service.create_account("", AccountType::Cash)?;
+
+    let root_element = app.root_element();
+    root_element.find_by_accessible_label("Analytics").click();
+    root_element.find_by_accessible_label("Net worth").click();
     anyhow::Ok(())
 }
