@@ -19,6 +19,18 @@ export global NetWorthController {
     in property <length> chart-height;
 }
 
+component VerticalLabels inherits VerticalLayout {
+    in property <Date> current-date;
+    spacing: 12px;
+    alignment: space-between;
+    property <[string]> labels: NetWorthController.vertical-labels(NetWorthController.chart-height, current-date);
+
+    for label in labels: Text {
+        text: State.format-money(label, Settings.currency-code);
+        color: Colors.textBody;
+    }
+}
+
 component Chart inherits HorizontalLayout {
     in property <Date> current-date;
     property <[BarGroup]> bar-groups: NetWorthController.bar-groups(NetWorthController.chart-height, current-date);
@@ -28,15 +40,8 @@ component Chart inherits HorizontalLayout {
         NetWorthController.chart-height = self.height - 240px;
     }
 
-    VerticalLayout {
-        spacing: 12px;
-        alignment: space-between;
-        property <[string]> labels: NetWorthController.vertical-labels(NetWorthController.chart-height, current-date);
-
-        for label in labels: Text {
-            text: State.format-money(label, Settings.currency-code);
-            color: Colors.textBody;
-        }
+    VerticalLabels {
+        current-date: current-date;
     }
 
     for group in bar-groups: VerticalLayout {
