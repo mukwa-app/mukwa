@@ -7,14 +7,14 @@ import { State, AccountState } from "../../globals.slint";
 import { Settings } from "../../settings.slint";
 import { FontSize } from "../../theme.slint";
 
-export struct BarGroup {
+export struct BarGroupData {
     assets: length,
     debts: length,
     label: string,
 }
 
 export global NetWorthController {
-    pure callback bar-groups(height: length, year: Date) -> [BarGroup];
+    pure callback bar-groups(height: length, year: Date) -> [BarGroupData];
     pure callback vertical-labels(height: length, year: Date) -> [string];
     in property <length> chart-height;
 }
@@ -33,7 +33,7 @@ component VerticalLabels inherits VerticalLayout {
 
 component Chart inherits HorizontalLayout {
     in property <Date> current-date;
-    property <[BarGroup]> bar-groups: NetWorthController.bar-groups(NetWorthController.chart-height, current-date);
+    property <[BarGroupData]> bar-groups: NetWorthController.bar-groups(NetWorthController.chart-height, current-date);
     spacing: 32px;
 
     init => {

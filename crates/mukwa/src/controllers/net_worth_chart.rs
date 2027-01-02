@@ -50,7 +50,7 @@ impl NetWorthController {
     }
 
     #[callback]
-    fn bar_groups(&self, height: f32, date: Date) -> anyhow::Result<ModelRc<ui::BarGroup>> {
+    fn bar_groups(&self, height: f32, date: Date) -> anyhow::Result<ModelRc<ui::BarGroupData>> {
         let net_worth = aggregate_net_worth(&self.service, date.year())?;
         let max_value: f32 = net_worth
             .iter()
@@ -66,7 +66,7 @@ impl NetWorthController {
             let debts = map_value(item.debts.inner() as f32, input_range, output_range);
             let date = jiff::civil::date(item.date.year(), item.date.month(), 1);
             let label = date.strftime("%m/%Y");
-            let group = ui::BarGroup {
+            let group = ui::BarGroupData {
                 assets,
                 debts,
                 label: label.to_shared_string(),
