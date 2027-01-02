@@ -31,6 +31,31 @@ component VerticalLabels inherits VerticalLayout {
     }
 }
 
+component BarGroup inherits VerticalLayout {
+    in property <BarGroupData> data;
+    alignment: end;
+
+    HorizontalLayout {
+        spacing: 12px;
+        cross-axis-alignment: end;
+
+        Rectangle {
+            height: data.assets;
+            background: Colors.blue600;
+        }
+
+        Rectangle {
+            height: data.debts;
+            background: Colors.red700;
+        }
+    }
+
+    Text {
+        text: data.label;
+        color: Colors.textMuted;
+    }
+}
+
 component Chart inherits HorizontalLayout {
     in property <Date> current-date;
     property <[BarGroupData]> bar-groups: NetWorthController.bar-groups(NetWorthController.chart-height, current-date);
@@ -44,28 +69,8 @@ component Chart inherits HorizontalLayout {
         current-date: current-date;
     }
 
-    for group in bar-groups: VerticalLayout {
-        alignment: end;
-
-        HorizontalLayout {
-            spacing: 12px;
-            cross-axis-alignment: end;
-
-            Rectangle {
-                height: group.assets;
-                background: Colors.blue600;
-            }
-
-            Rectangle {
-                height: group.debts;
-                background: Colors.red700;
-            }
-        }
-
-        Text {
-            text: group.label;
-            color: Colors.textMuted;
-        }
+    for group in bar-groups: BarGroup {
+        data: group;
     }
 }
 
